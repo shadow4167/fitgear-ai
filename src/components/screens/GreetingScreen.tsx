@@ -1,14 +1,10 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
-import { LOGO_BLUE, LOGO_NAVY, MIN_PASSWORD, PasswordInput, hashPassword } from "./WelcomeScreen";
+import { LOGO_BLUE, LOGO_NAVY } from "./WelcomeScreen";
 
 interface Props {
   name: string;
   firstTime: boolean;
-  signedOut: boolean;
-  passwordHash: string | null;
-  onContinue: (newPasswordHash?: string) => void;
-  onForgot: () => void;
+  onContinue: () => void;
 }
 
 const MESSAGES = [
@@ -22,29 +18,14 @@ const MESSAGES = [
   ["{name}! Welcome back.", "Your saved gear is right where you left it."],
 ];
 
-export default function GreetingScreen({ name, firstTime, signedOut, passwordHash, onContinue, onForgot }: Props) {
+export default function GreetingScreen({ name, firstTime, onContinue }: Props) {
   const [message] = useState(() => MESSAGES[Math.floor(Math.random() * MESSAGES.length)]);
-  const [password, setPassword] = useState("");
-  const [wrong, setWrong] = useState(false);
-  const needsPassword = signedOut;
-  const creating = needsPassword && passwordHash === null;
-  const ready = !needsPassword || password.length >= MIN_PASSWORD;
-  const [title, subtitle] = firstTime ? [`Welcome, ${name}!`, "Your profile is all set. Let's find your gear."] : message.map((m) => m.replace("{name}", name));
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!needsPassword) return onContinue();
-    if (!ready) return;
-    const hash = await hashPassword(password);
-    if (creating) return onContinue(hash);
-    if (hash === passwordHash) return onContinue();
-    setWrong(true);
-    setPassword("");
-  }
+  const [title, subtitle] = firstTime
+    ? [`Welcome, ${name}!`, "Your profile is all set. Let's find your gear."]
+    : message.map((m) => m.replace("{name}", name));
 
   return (
-    <form
-      onSubmit={submit}
+    <div
       style={{
         minHeight: "100%",
         display: "flex",
@@ -52,7 +33,7 @@ export default function GreetingScreen({ name, firstTime, signedOut, passwordHas
         alignItems: "center",
         padding: "62px 24px 40px",
         boxSizing: "border-box",
-        background: `radial-gradient(circle at 50% 30%, #fff 0, rgba(255,255,255,0) 60%), linear-gradient(170deg, #EAF2FD, #fff 60%)`,
+        background: "radial-gradient(circle at 50% 30%, #fff 0, rgba(255,255,255,0) 60%), linear-gradient(170deg, #EAF2FD, #fff 60%)",
         animation: "fgIn .4s ease",
       }}
     >
@@ -79,27 +60,12 @@ export default function GreetingScreen({ name, firstTime, signedOut, passwordHas
         <h1 style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 30, letterSpacing: "-.6px", color: LOGO_NAVY, margin: "0 0 10px", lineHeight: 1.15 }}>
           {title}
         </h1>
-        <p style={{ fontSize: 16, color: "#5B6B7E", margin: "0 0 30px", lineHeight: 1.45 }}>{subtitle}</p>
-
-        {needsPassword && (
-          <>
-            <input type="text" autoComplete="username" value={name} readOnly hidden />
-            <PasswordInput value={password} onChange={(v) => { setPassword(v); setWrong(false); }} isNew={creating} />
-            <p style={{ fontSize: 13, color: wrong ? "#C2413B" : "#92A0B0", margin: "10px 0 0", lineHeight: 1.4 }}>
-              {wrong ? "That password didn't match. Try again." : creating ? `Make a password to protect your profile (at least ${MIN_PASSWORD} characters).` : "Enter your password to continue."}
-            </p>
-            {!creating && (
-              <button type="button" onClick={onForgot} style={{ marginTop: 14, border: "none", background: "none", cursor: "pointer", color: LOGO_BLUE, fontFamily: "var(--font-hanken)", fontWeight: 700, fontSize: 14 }}>
-                Forgot password?
-              </button>
-            )}
-          </>
-        )}
+        <p style={{ fontSize: 16, color: "#5B6B7E", margin: 0, lineHeight: 1.45 }}>{subtitle}</p>
       </div>
 
       <button
-        type="submit"
-        disabled={!ready}
+        type="button"
+        onClick={onContinue}
         style={{
           width: "100%",
           maxWidth: 380,
@@ -108,15 +74,14 @@ export default function GreetingScreen({ name, firstTime, signedOut, passwordHas
           borderRadius: 16,
           background: LOGO_BLUE,
           color: "#fff",
-          opacity: ready ? 1 : 0.45,
           fontFamily: "var(--font-archivo)",
           fontWeight: 700,
           fontSize: 17,
-          cursor: ready ? "pointer" : "default",
+          cursor: "pointer",
         }}
       >
         Continue
       </button>
-    </form>
+    </div>
   );
 }

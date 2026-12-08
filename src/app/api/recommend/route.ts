@@ -56,7 +56,7 @@ Pick the single best product for this player from the candidates below, plus up 
       : "Nothing fits the budget, so these are the closest available — pick the best value and say honestly that it runs over budget."
   }
 
-How to choose: match the product's level to the player's level (a level below the player's is fine only when the budget forces it — say so), use the specs (kick point, fit profile, weight, protection) to suit a ${position}, prefer the newer model when two are otherwise equal, prefer Bauer or CCM when they fit about as well as another brand (but pick another brand when it is clearly the better fit), and spend the budget only where it actually helps this player.
+How to choose: match the product's level to the player's level (a level below the player's is fine only when the budget forces it — say so), use the specs (kick point, fit profile, weight, protection) to suit a ${position}, write age groups USA Hockey style ("12U", not "U12"), prefer the newer model when two are otherwise equal, prefer Bauer or CCM when they fit about as well as another brand (but pick another brand when it is clearly the better fit), and spend the budget only where it actually helps this player.
 
 Candidates (each price is for the size this age division wears):
 ${candidates.map(candidateLine).join("\n")}

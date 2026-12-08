@@ -131,6 +131,41 @@ export default function FitGearApp() {
     go("home");
   }
 
+  function signUp(newName: string, prefs: PlayerPrefs, hash: string) {
+    // A logged-out profile on this phone is replaced, so its gear and coins don't carry over.
+    if (storedName) {
+      updateSavedGear([]);
+      setWallet(DEFAULT_WALLET);
+    }
+    applyPrefs(prefs);
+    savePasswordHash(hash);
+    setPasswordHash(hash);
+    saveSignedOut(false);
+    setSignedOut(false);
+    setJustSignedUp(true);
+    saveProfileName(newName);
+  }
+
+  function logIn(enteredName: string, hash: string): boolean {
+    if (!storedName || enteredName.toLowerCase() !== storedName.toLowerCase()) return false;
+    // Profiles made before passwords existed take whatever password is entered first.
+    if (passwordHash !== null && hash !== passwordHash) return false;
+    savePasswordHash(hash);
+    setPasswordHash(hash);
+    saveSignedOut(false);
+    setSignedOut(false);
+    return true;
+  }
+
+  function logOut() {
+    saveSignedOut(true);
+    setSignedOut(true);
+    setGreeted(false);
+    setMessages([{ role: "guide", text: GREETING }]);
+    setSearch(null);
+    go("home");
+  }
+
   function applyPrefs(prefs: PlayerPrefs) {
     setTier(prefs.tier);
     setPosition(prefs.position);
@@ -307,35 +342,14 @@ export default function FitGearApp() {
     <div className={styles.page}>
       <div className={styles.frame}>
         <div ref={scrollRef} className={`${styles.scroll} fgScroll`}>
-          {showWelcome && (
-            <WelcomeScreen
-              onSave={(newName, prefs, hash) => {
-                applyPrefs(prefs);
-                savePasswordHash(hash);
-                setPasswordHash(hash);
-                setJustSignedUp(true);
-                saveProfileName(newName);
-              }}
-            />
-          )}
-          {!showWelcome && storedName && !greeted && (
+          {!greeted && (showWelcome || signedOut) && <WelcomeScreen onSave={signUp} onLogIn={logIn} />}
+          {!greeted && storedName && !signedOut && (
             <GreetingScreen
               name={name}
               firstTime={justSignedUp}
-              signedOut={signedOut}
-              passwordHash={passwordHash}
-              onContinue={(newHash) => {
-                if (newHash) {
-                  savePasswordHash(newHash);
-                  setPasswordHash(newHash);
-                }
-                saveSignedOut(false);
-                setSignedOut(false);
+              onContinue={() => {
                 setJustSignedUp(false);
                 setGreeted(true);
-              }}
-              onForgot={() => {
-                if (window.confirm("Your password only lives on this phone, so it can't be reset. Start over with a new profile? This deletes your saved gear and Shootout coins.")) deleteProfile();
               }}
             />
           )}
@@ -355,12 +369,7 @@ export default function FitGearApp() {
               onOpenGear={(rec) => onSelectChatRec(rec, "profile")}
               onRemoveGear={(rec) => updateSavedGear(savedGear.filter((g) => !isSameGear(g, rec)))}
               onBack={() => go("home")}
-              onLogOut={() => {
-                saveSignedOut(true);
-                setSignedOut(true);
-                setGreeted(false);
-                go("home");
-              }}
+              onLogOut={logOut}
               onDelete={() => {
                 if (window.confirm("Delete your profile, saved gear and Shootout coins from this device?")) deleteProfile();
               }}
