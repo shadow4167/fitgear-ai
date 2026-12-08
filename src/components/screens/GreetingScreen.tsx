@@ -5,6 +5,7 @@ import { LOGO_BLUE, LOGO_NAVY, MIN_PASSWORD, PasswordInput, hashPassword } from 
 interface Props {
   name: string;
   firstTime: boolean;
+  signedOut: boolean;
   passwordHash: string | null;
   onContinue: (newPasswordHash?: string) => void;
   onForgot: () => void;
@@ -21,11 +22,11 @@ const MESSAGES = [
   ["{name}! Welcome back.", "Your saved gear is right where you left it."],
 ];
 
-export default function GreetingScreen({ name, firstTime, passwordHash, onContinue, onForgot }: Props) {
+export default function GreetingScreen({ name, firstTime, signedOut, passwordHash, onContinue, onForgot }: Props) {
   const [message] = useState(() => MESSAGES[Math.floor(Math.random() * MESSAGES.length)]);
   const [password, setPassword] = useState("");
   const [wrong, setWrong] = useState(false);
-  const needsPassword = !firstTime;
+  const needsPassword = signedOut;
   const creating = needsPassword && passwordHash === null;
   const ready = !needsPassword || password.length >= MIN_PASSWORD;
   const [title, subtitle] = firstTime ? [`Welcome, ${name}!`, "Your profile is all set. Let's find your gear."] : message.map((m) => m.replace("{name}", name));

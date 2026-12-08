@@ -7,11 +7,13 @@ import { deterministicChatReply, deterministicRecommendation, priceRange, toTopP
 import {
   DEFAULT_WALLET,
   loadPasswordHash,
+  loadSignedOut,
   loadPlayer,
   loadProfileName,
   loadSavedGear,
   loadWallet,
   savePasswordHash,
+  saveSignedOut,
   savePlayer,
   saveProfileName,
   saveSavedGear,
@@ -98,6 +100,7 @@ export default function FitGearApp() {
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [savedGear, setSavedGear] = useState<ChatRec[]>([]);
   const [passwordHash, setPasswordHash] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
   const [greeted, setGreeted] = useState(false);
   const [justSignedUp, setJustSignedUp] = useState(false);
   // Nothing but the sign-up or welcome screen shows until the player has been greeted, even before storage is read.
@@ -105,6 +108,7 @@ export default function FitGearApp() {
   if (!profileLoaded && storedName !== undefined) {
     setProfileLoaded(true);
     setPasswordHash(loadPasswordHash());
+    setSignedOut(loadSignedOut());
     const prefs = loadPlayer();
     if (prefs) applyPrefs(prefs);
     setSavedGear(loadSavedGear());
@@ -119,6 +123,8 @@ export default function FitGearApp() {
     savePlayer(null);
     savePasswordHash(null);
     setPasswordHash(null);
+    saveSignedOut(false);
+    setSignedOut(false);
     updateSavedGear([]);
     setWallet(DEFAULT_WALLET);
     setGreeted(false);
@@ -316,12 +322,15 @@ export default function FitGearApp() {
             <GreetingScreen
               name={name}
               firstTime={justSignedUp}
+              signedOut={signedOut}
               passwordHash={passwordHash}
               onContinue={(newHash) => {
                 if (newHash) {
                   savePasswordHash(newHash);
                   setPasswordHash(newHash);
                 }
+                saveSignedOut(false);
+                setSignedOut(false);
                 setJustSignedUp(false);
                 setGreeted(true);
               }}
@@ -346,6 +355,12 @@ export default function FitGearApp() {
               onOpenGear={(rec) => onSelectChatRec(rec, "profile")}
               onRemoveGear={(rec) => updateSavedGear(savedGear.filter((g) => !isSameGear(g, rec)))}
               onBack={() => go("home")}
+              onLogOut={() => {
+                saveSignedOut(true);
+                setSignedOut(true);
+                setGreeted(false);
+                go("home");
+              }}
               onDelete={() => {
                 if (window.confirm("Delete your profile, saved gear and Shootout coins from this device?")) deleteProfile();
               }}

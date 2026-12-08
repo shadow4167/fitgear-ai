@@ -25,7 +25,7 @@ import type {
 
 export const maxDuration = 60;
 
-const MODEL = "gemini-4-carbon";
+const MODEL = "gemini-4-neon";
 const AI_TIMEOUT_MS = 45_000;
 
 const TIERS: Tier[] = ["Beginner", "House League", "B", "A", "AA", "AAA"];

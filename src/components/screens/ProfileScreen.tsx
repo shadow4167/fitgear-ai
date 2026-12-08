@@ -19,13 +19,14 @@ interface Props {
   onOpenGear: (rec: ChatRec) => void;
   onRemoveGear: (rec: ChatRec) => void;
   onBack: () => void;
+  onLogOut: () => void;
   onDelete: () => void;
 }
 
 const CARD = { background: "#fff", borderRadius: 18, padding: 18, boxShadow: "0 4px 16px rgba(19,38,63,.05)", marginBottom: 16 };
 
 export default function ProfileScreen(props: Props) {
-  const { name, tier, position, division, onBack, onDelete } = props;
+  const { name, tier, position, division, onBack, onLogOut, onDelete } = props;
   const initials = name
     .split(" ")
     .map((w) => w[0])
@@ -97,8 +98,16 @@ export default function ProfileScreen(props: Props) {
 
       <button
         type="button"
+        onClick={onLogOut}
+        style={{ width: "100%", marginTop: 4, padding: "15px 0", border: "none", borderRadius: 16, background: "#fff", boxShadow: "inset 0 0 0 1px rgba(19,38,63,.12)", cursor: "pointer", color: "#13263F", fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 15 }}
+      >
+        Log out
+      </button>
+
+      <button
+        type="button"
         onClick={onDelete}
-        style={{ display: "block", margin: "8px auto 0", border: "none", background: "none", cursor: "pointer", color: "#C2413B", fontFamily: "var(--font-hanken)", fontWeight: 700, fontSize: 14 }}
+        style={{ display: "block", margin: "18px auto 0", border: "none", background: "none", cursor: "pointer", color: "#C2413B", fontFamily: "var(--font-hanken)", fontWeight: 700, fontSize: 14 }}
       >
         Delete my profile
       </button>

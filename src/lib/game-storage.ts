@@ -138,3 +138,13 @@ export function loadPasswordHash(): string | null {
 export function savePasswordHash(hash: string | null): void {
   writeJson(PASSWORD_KEY, hash);
 }
+
+const SIGNED_OUT_KEY = "fitgear:signed-out";
+
+export function loadSignedOut(): boolean {
+  return readJson<boolean>(SIGNED_OUT_KEY) === true;
+}
+
+export function saveSignedOut(signedOut: boolean): void {
+  writeJson(SIGNED_OUT_KEY, signedOut ? true : null);
+}

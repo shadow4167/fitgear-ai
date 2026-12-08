@@ -7,7 +7,7 @@ import type { Division, EquipId, Position, ResultEntry, Tier } from "@/types/fit
 
 export const maxDuration = 60;
 
-const MODEL = "gemini-4-carbon";
+const MODEL = "gemini-4-neon";
 const AI_TIMEOUT_MS = 40_000;
 
 interface RecommendBody {
