@@ -1,9 +1,14 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { catalog } from "@/lib/gear-data";
-import { cheapestStore, deterministicRecommendation, eligibleCandidates, toAltPick, toTopPick } from "@/lib/recommend";
-import type { Division, EquipId, GearCandidate, Position, ResultEntry, Tier } from "@/types/fitgear";
+import { isRateLimited } from "@/lib/rate-limit";
+import { budgetCandidates, deterministicRecommendation, priceRange, toAltPick, toTopPick } from "@/lib/recommend";
+import type { SizedCandidate } from "@/lib/recommend";
+import type { Division, EquipId, Position, ResultEntry, Tier } from "@/types/fitgear";
 
-const MODEL = "gemini-flash-latest";
+export const maxDuration = 60;
+
+const MODEL = "gemini-4-carbon";
+const AI_TIMEOUT_MS = 40_000;
 
 interface RecommendBody {
   equip: EquipId;
@@ -34,80 +39,93 @@ function isValidBody(b: RecommendBody): boolean {
   );
 }
 
+function candidateLine({ candidate: c, size, price }: SizedCandidate): string {
+  const year = c.year ? ` | ${c.year} model` : "";
+  return `- id: ${c.id} | ${c.brand} ${c.model} | $${price} (${size}) | level: ${c.tierFit.join(", ")}${year} | specs: ${c.specs.join("; ")}`;
+}
+
+function buildPrompt(body: RecommendBody, candidates: SizedCandidate[]): string {
+  const { equip, tier, position, division, budget } = body;
+  const inBudget = candidates.some((s) => s.price <= budget);
+  return `You are an expert hockey equipment fitter at a pro shop. A youth hockey player needs a ${catalog[equip].category.toLowerCase()}.
+Player: ${tier} skill level, plays ${position}, age division ${division}, budget $${budget}.
+
+Pick the single best product for this player from the candidates below, plus up to 3 alternates. Only ever use the "id" values given below — never invent a product, brand, or price. ${
+    inBudget
+      ? "Every candidate listed fits the budget."
+      : "Nothing fits the budget, so these are the closest available — pick the best value and say honestly that it runs over budget."
+  }
+
+How to choose: match the product's level to the player's level (a level below the player's is fine only when the budget forces it — say so), use the specs (kick point, fit profile, weight, protection) to suit a ${position}, prefer the newer model when two are otherwise equal, and spend the budget only where it actually helps this player.
+
+Candidates (each price is for the size this age division wears):
+${candidates.map(candidateLine).join("\n")}
+
+Write "why" as 1-2 sentences for the player/parent: concrete, naming the feature that matters for them, no hype. Write a short "note" (under 10 words) for each alternate saying how it differs from the top pick.`;
+}
+
+const RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    topPickId: { type: Type.STRING },
+    why: { type: Type.STRING },
+    alternates: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          note: { type: Type.STRING },
+        },
+        required: ["id", "note"],
+      },
+    },
+  },
+  required: ["topPickId", "why", "alternates"],
+};
+
 export async function POST(req: Request) {
   const body = (await req.json()) as RecommendBody;
   if (!isValidBody(body)) {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   }
   const { equip, tier, position, division, budget } = body;
-  const entry = catalog[equip];
-  const fitting = eligibleCandidates(equip, tier, position);
-  const price = (c: GearCandidate) => cheapestStore(c).price;
-  const underBudget = fitting.filter((c) => price(c) <= budget);
-  const candidateSet = underBudget.length ? underBudget : fitting;
+  const candidates = budgetCandidates(equip, tier, division, budget);
+  if (isRateLimited(req)) {
+    return Response.json(deterministicRecommendation(equip, tier, position, division, budget));
+  }
 
   try {
     const ai = new GoogleGenAI({});
     const response = await ai.models.generateContent({
       model: MODEL,
-      contents: `A youth hockey player needs a ${entry.category.toLowerCase()}.
-Player: ${tier} skill level, plays ${position}, age division ${division}, budget $${budget}.
-
-Pick the single best product for this player from the candidates below, plus up to 3 alternates. Only ever use the "id" values given below — never invent a product, brand, or price. Every candidate listed already fits the budget${underBudget.length ? "" : " as closely as possible (nothing fully fits, so these are the closest available)"}.
-
-Candidates:
-${candidateSet
-  .map((c) => `- id: ${c.id} | ${c.brand} ${c.model} | $${cheapestStore(c).price} | fits: ${c.tierFit.join(", ")} | specs: ${c.specs.join("; ")}`)
-  .join("\n")}
-
-Write "why" as 1-2 sentences aimed at the player/parent explaining the top pick. Write a short "note" (under 10 words) for each alternate.`,
+      contents: buildPrompt(body, candidates),
       config: {
+        abortSignal: AbortSignal.timeout(AI_TIMEOUT_MS),
         responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            topPickId: { type: Type.STRING },
-            why: { type: Type.STRING },
-            alternates: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  note: { type: Type.STRING },
-                },
-                required: ["id", "note"],
-              },
-            },
-          },
-          required: ["topPickId", "why", "alternates"],
-        },
+        responseSchema: RESPONSE_SCHEMA,
       },
     });
 
     const parsed = JSON.parse(response.text ?? "") as RecommendModelOutput;
-    const top = candidateSet.find((c) => c.id === parsed.topPickId);
+    const top = candidates.find((s) => s.candidate.id === parsed.topPickId);
     if (!top) throw new Error("Model returned an unknown candidate id");
 
     const alts = parsed.alternates
-      .map((a) => ({ candidate: candidateSet.find((c) => c.id === a.id), note: a.note }))
-      .filter(
-        (a): a is { candidate: GearCandidate; note: string } => !!a.candidate && a.candidate.id !== top.id,
-      )
+      .map((a) => ({ sized: candidates.find((s) => s.candidate.id === a.id), note: a.note }))
+      .filter((a): a is { sized: SizedCandidate; note: string } => !!a.sized && a.sized.candidate.id !== top.candidate.id)
       .slice(0, 3);
 
     const result: ResultEntry = {
-      category: entry.category,
-      low: entry.low,
-      avg: entry.avg,
-      high: entry.high,
-      top: toTopPick(top, tier, position, parsed.why),
-      alts: alts.map((a) => toAltPick(a.candidate, a.note)),
+      category: catalog[equip].category,
+      ...priceRange(equip, division),
+      top: toTopPick(equip, top, tier, position, parsed.why),
+      alts: alts.map((a) => toAltPick(equip, a.sized, a.note)),
     };
 
     return Response.json(result);
   } catch (err) {
     console.error("[api/recommend] Gemini call failed, using deterministic fallback:", err);
-    return Response.json(deterministicRecommendation(equip, tier, position, budget));
+    return Response.json(deterministicRecommendation(equip, tier, position, division, budget));
   }
 }

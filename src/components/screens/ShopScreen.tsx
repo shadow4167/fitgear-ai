@@ -1,17 +1,18 @@
-import Image from "next/image";
+import { GearTile } from "@/components/GearIcon";
 import { catalog } from "@/lib/gear-data";
 import { unlockCostFor } from "@/lib/game-economy";
-import { cheapestStore } from "@/lib/recommend";
+import { listPrice } from "@/lib/recommend";
 import type { GameWallet } from "@/types/fitgear";
 import { BackButton } from "./shared";
 
 interface Props {
+  name: string;
   wallet: GameWallet;
   onBuy: (stickId: string, cost: number) => void;
   onBack: () => void;
 }
 
-export default function ShopScreen({ wallet, onBuy, onBack }: Props) {
+export default function ShopScreen({ name, wallet, onBuy, onBack }: Props) {
   const sticks = catalog.stick.candidates;
 
   return (
@@ -36,13 +37,13 @@ export default function ShopScreen({ wallet, onBuy, onBack }: Props) {
           alignItems: "center",
         }}
       >
-        <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.75 }}>Balance</span>
+        <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.75 }}>{name ? `${name}’s balance` : "Balance"}</span>
         <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 22 }}>${wallet.currency}</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {sticks.map((c) => {
-          const price = cheapestStore(c).price;
+          const price = listPrice(c);
           const cost = unlockCostFor(price);
           const owned = wallet.ownedStickIds.includes(c.id);
           const canAfford = wallet.currency >= cost;
@@ -60,9 +61,7 @@ export default function ShopScreen({ wallet, onBuy, onBack }: Props) {
                 opacity: owned ? 1 : 0.85,
               }}
             >
-              <div style={{ position: "relative", width: 52, height: 52, borderRadius: 11, flexShrink: 0, background: "#EAF3FB", overflow: "hidden" }}>
-                <Image src="/equipment/stick.png" alt={c.model} fill sizes="52px" style={{ objectFit: "contain", padding: 6 }} />
-              </div>
+              <GearTile id="stick" size={52} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 11.5, fontWeight: 700, color: "var(--fg-brand)" }}>{c.brand}</div>
                 <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 15, letterSpacing: "-.2px" }}>{c.model}</div>

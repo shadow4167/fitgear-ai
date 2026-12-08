@@ -1,86 +1,139 @@
-import { catalog, equipment } from "./gear-data";
+import { catalog, equipment, stores } from "./gear-data";
 import type {
   AltPick,
   ChatRec,
+  Division,
   EquipId,
   GearCandidate,
   Position,
   ResultEntry,
-  StoreOffer,
+  SizeClass,
+  StoreLink,
   Tier,
   TopPick,
 } from "@/types/fitgear";
 
-export function cheapestStore(candidate: GearCandidate): StoreOffer {
-  return candidate.stores.reduce((a, b) => (b.price < a.price ? b : a), candidate.stores[0]);
+export interface SizedCandidate {
+  candidate: GearCandidate;
+  size: SizeClass;
+  price: number;
 }
 
-export function eligibleCandidates(equip: EquipId, tier: Tier, position: Position): GearCandidate[] {
-  const all = catalog[equip].candidates;
-  const fitting = all.filter(
-    (c) => c.tierFit.includes(tier) && (!c.positionFit || c.positionFit.includes(position)),
-  );
-  return fitting.length ? fitting : all;
+// Listed in order of preference: the first size a product is sold in wins.
+const DIVISION_SIZES: Record<Division, SizeClass[]> = {
+  U10: ["Junior", "Youth"],
+  U12: ["Junior"],
+  U14: ["Intermediate", "Junior", "Senior"],
+  U16: ["Senior", "Intermediate"],
+  U18: ["Senior"],
+};
+
+export function sizeFor(candidate: GearCandidate, division: Division): SizeClass | undefined {
+  return DIVISION_SIZES[division].find((size) => candidate.prices[size] !== undefined);
 }
 
-export function toTopPick(candidate: GearCandidate, tier: Tier, position: Position, why: string): TopPick {
-  const best = cheapestStore(candidate);
+export function sizedCandidates(equip: EquipId, division: Division): SizedCandidate[] {
+  return catalog[equip].candidates.flatMap((candidate) => {
+    const size = sizeFor(candidate, division);
+    return size ? [{ candidate, size, price: candidate.prices[size]! }] : [];
+  });
+}
+
+export function eligibleCandidates(equip: EquipId, tier: Tier, division: Division): SizedCandidate[] {
+  const sized = sizedCandidates(equip, division);
+  const fitting = sized.filter((s) => s.candidate.tierFit.includes(tier));
+  return fitting.length ? fitting : sized;
+}
+
+// Stays inside the budget when it can: first at the player's level, then at any level.
+export function budgetCandidates(equip: EquipId, tier: Tier, division: Division, budget: number): SizedCandidate[] {
+  const fitting = eligibleCandidates(equip, tier, division);
+  const fittingInBudget = fitting.filter((s) => s.price <= budget);
+  if (fittingInBudget.length) return fittingInBudget;
+  const anyInBudget = sizedCandidates(equip, division).filter((s) => s.price <= budget);
+  return anyInBudget.length ? anyInBudget : fitting;
+}
+
+export function priceRange(equip: EquipId, division: Division): { low: number; avg: number; high: number } {
+  const prices = sizedCandidates(equip, division).map((s) => s.price);
+  const total = prices.reduce((a, b) => a + b, 0);
+  return { low: Math.min(...prices), avg: Math.round(total / prices.length), high: Math.max(...prices) };
+}
+
+export function listPrice(candidate: GearCandidate): number {
+  return Math.max(...Object.values(candidate.prices));
+}
+
+// Helmets are sold as S/M/L rather than Junior/Senior, so only "Youth" means anything there.
+export function sizeLabel(equip: EquipId, size: SizeClass): string {
+  return equip !== "helmet" || size === "Youth" ? size : "";
+}
+
+export function storeLinks(equip: EquipId, candidate: GearCandidate, size: SizeClass): StoreLink[] {
+  const words = [candidate.brand, candidate.model, sizeLabel(equip, size), catalog[equip].category];
+  const query = encodeURIComponent(words.filter(Boolean).join(" "));
+  return stores.map((store) => ({ name: store.name, url: store.searchUrl + query }));
+}
+
+export function toTopPick(equip: EquipId, sized: SizedCandidate, tier: Tier, position: Position, why: string): TopPick {
+  const { candidate, size, price } = sized;
   return {
     brand: candidate.brand,
     model: candidate.model,
-    price: best.price,
-    store: best.name,
+    size,
+    price,
     fit: `Matched to your ${tier} ${position} answers`,
     why,
     specs: candidate.specs,
-    stores: candidate.stores,
+    stores: storeLinks(equip, candidate, size),
   };
 }
 
-export function toAltPick(candidate: GearCandidate, note: string): AltPick {
-  const best = cheapestStore(candidate);
+export function toAltPick(equip: EquipId, sized: SizedCandidate, note: string): AltPick {
+  const { candidate, size, price } = sized;
   return {
     brand: candidate.brand,
     model: candidate.model,
-    price: best.price,
-    store: best.name,
+    size,
+    price,
     fit: candidate.tierFit.join("–"),
     note,
+    url: storeLinks(equip, candidate, size)[0].url,
   };
+}
+
+export function toChatRec(equip: EquipId, sized: SizedCandidate): ChatRec {
+  const { candidate, size, price } = sized;
+  return { id: equip, category: catalog[equip].category, brand: candidate.brand, model: candidate.model, size, price };
 }
 
 export function deterministicRecommendation(
   equip: EquipId,
   tier: Tier,
   position: Position,
+  division: Division,
   budget: number,
 ): ResultEntry {
-  const entry = catalog[equip];
-  const fitting = eligibleCandidates(equip, tier, position);
-  const price = (c: GearCandidate) => cheapestStore(c).price;
+  const pool = budgetCandidates(equip, tier, division, budget);
+  const inBudget = pool.some((s) => s.price <= budget);
+  const top = pool.reduce((a, b) => ((inBudget ? b.price > a.price : b.price < a.price) ? b : a));
 
-  const underBudget = fitting.filter((c) => price(c) <= budget);
-  const top = underBudget.length
-    ? underBudget.reduce((a, b) => (price(b) > price(a) ? b : a))
-    : fitting.reduce((a, b) => (price(b) < price(a) ? b : a));
-  const withinBudget = price(top) <= budget;
-
-  const alts = fitting
-    .filter((c) => c.id !== top.id)
-    .sort((a, b) => Math.abs(price(a) - budget) - Math.abs(price(b) - budget))
+  const alts = pool
+    .filter((s) => s.candidate.id !== top.candidate.id)
+    .sort((a, b) => Math.abs(a.price - budget) - Math.abs(b.price - budget))
     .slice(0, 3)
-    .map((c) => toAltPick(c, `${c.tierFit.join("–")} fit`));
+    .map((s) => toAltPick(equip, s, `${s.candidate.tierFit.join("–")} fit`));
 
-  const why = withinBudget
-    ? `A solid ${tier.toLowerCase()} fit that lines up with your budget.`
-    : `The most affordable ${tier.toLowerCase()}-level option we carry, though it still runs above your $${budget} budget.`;
+  const why = !inBudget
+    ? `The most affordable ${tier.toLowerCase()}-level option we carry, though it still runs above your $${budget} budget.`
+    : top.candidate.tierFit.includes(tier)
+      ? `A solid ${tier.toLowerCase()} fit that lines up with your budget.`
+      : `The closest match we carry inside your $${budget} budget — a step below ${tier} level.`;
 
   return {
-    category: entry.category,
-    low: entry.low,
-    avg: entry.avg,
-    high: entry.high,
-    top: toTopPick(top, tier, position, why),
+    category: catalog[equip].category,
+    ...priceRange(equip, division),
+    top: toTopPick(equip, top, tier, position, why),
     alts,
   };
 }
@@ -164,6 +217,7 @@ export function deterministicChatReply(
   message: string,
   tier: Tier,
   position: Position,
+  division: Division,
   budget: number,
 ): { reply: string; rec?: ChatRec; tier?: Tier; position?: Position; budget?: number } {
   const lc = message.toLowerCase();
@@ -195,32 +249,21 @@ export function deterministicChatReply(
   }
 
   if (SUPERLATIVE_EXPENSIVE.test(lc) || SUPERLATIVE_CHEAPEST.test(lc)) {
-    const all = catalog[id].candidates;
     const wantExpensive = SUPERLATIVE_EXPENSIVE.test(lc);
-    const pick = all.reduce((a, b) =>
-      wantExpensive ? (cheapestStore(b).price > cheapestStore(a).price ? b : a) : cheapestStore(b).price < cheapestStore(a).price ? b : a,
-    );
-    const best = cheapestStore(pick);
+    const pick = sizedCandidates(id, division).reduce((a, b) => ((wantExpensive ? b.price > a.price : b.price < a.price) ? b : a));
     return {
-      reply: `The ${wantExpensive ? "most premium" : "most affordable"} ${catalog[id].category.toLowerCase()} in our catalog is the ${pick.brand} ${pick.model} at $${best.price}.`,
-      rec: { id, category: catalog[id].category, brand: pick.brand, model: pick.model, price: best.price, store: best.name },
+      reply: `The ${wantExpensive ? "most premium" : "most affordable"} ${catalog[id].category.toLowerCase()} in our catalog is the ${pick.candidate.brand} ${pick.candidate.model} at $${pick.price}.`,
+      rec: toChatRec(id, pick),
       tier: statedTier,
       position: statedPosition,
       budget: statedBudget,
     };
   }
 
-  const rec = deterministicRecommendation(id, effectiveTier, effectivePosition, effectiveBudget);
+  const rec = deterministicRecommendation(id, effectiveTier, effectivePosition, division, effectiveBudget);
   return {
     reply: `For ${effectiveTier} ${effectivePosition.toLowerCase()} at your budget, I'd go with the ${rec.top.brand} ${rec.top.model}. ${rec.top.why}`,
-    rec: {
-      id,
-      category: rec.category,
-      brand: rec.top.brand,
-      model: rec.top.model,
-      price: rec.top.price,
-      store: rec.top.store,
-    },
+    rec: { id, category: rec.category, brand: rec.top.brand, model: rec.top.model, size: rec.top.size, price: rec.top.price },
     tier: statedTier,
     position: statedPosition,
     budget: statedBudget,

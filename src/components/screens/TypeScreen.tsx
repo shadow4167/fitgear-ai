@@ -1,4 +1,4 @@
-import Image from "next/image";
+import GearIcon, { GEAR_TILE_BG } from "@/components/GearIcon";
 import { equipment } from "@/lib/gear-data";
 import type { EquipId } from "@/types/fitgear";
 import { ContinueButton, StepHeader } from "./shared";
@@ -44,21 +44,16 @@ export default function TypeScreen({ equip, onBack, onSelectEquip, onContinue }:
             >
               <div
                 style={{
-                  position: "relative",
-                  height: 54,
+                  height: 64,
                   borderRadius: 11,
                   marginBottom: 11,
-                  background: "#EAF3FB",
-                  overflow: "hidden",
+                  background: GEAR_TILE_BG,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                <Image
-                  src={`/equipment/${e.id}.png`}
-                  alt={e.name}
-                  fill
-                  sizes="160px"
-                  style={{ objectFit: "contain", padding: 6 }}
-                />
+                <GearIcon id={e.id} size={46} />
               </div>
               <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 15 }}>{e.name}</div>
               <div style={{ fontSize: 11.5, color: "#92A0B0", marginTop: 2 }}>{e.desc}</div>

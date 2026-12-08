@@ -1,13 +1,14 @@
 import { searchSources } from "@/lib/gear-data";
 
 interface Props {
+  name: string;
   searchStep: number;
   recapCat: string;
   recapLevel: string;
   recapBudget: string;
 }
 
-export default function SearchScreen({ searchStep, recapCat, recapLevel, recapBudget }: Props) {
+export default function SearchScreen({ name, searchStep, recapCat, recapLevel, recapBudget }: Props) {
   return (
     <div
       style={{
@@ -45,7 +46,8 @@ export default function SearchScreen({ searchStep, recapCat, recapLevel, recapBu
         Scanning the stores…
       </h2>
       <p style={{ fontSize: 14, color: "#5B6B7E", margin: "0 0 30px", lineHeight: 1.45 }}>
-        Matching <b style={{ color: "#13263F" }}>{recapCat}</b> for a <b style={{ color: "#13263F" }}>{recapLevel}</b> to your{" "}
+        {name ? `Hang tight, ${name} — matching ` : "Matching "}
+        <b style={{ color: "#13263F" }}>{recapCat}</b> for a <b style={{ color: "#13263F" }}>{recapLevel}</b> to your{" "}
         <b style={{ color: "#13263F" }}>{recapBudget}</b> budget.
       </p>
 
@@ -89,6 +91,10 @@ export default function SearchScreen({ searchStep, recapCat, recapLevel, recapBu
             </div>
           );
         })}
+      </div>
+
+      <div style={{ minHeight: 20, marginTop: 20, fontSize: 13, fontWeight: 600, color: "var(--fg-brand)" }}>
+        {searchStep >= searchSources.length && "FitGear AI is choosing your best match…"}
       </div>
     </div>
   );

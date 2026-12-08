@@ -22,7 +22,9 @@ Mobile-first web app that recommends youth hockey equipment based on age, skill 
 - `src/components/FitGearApp.tsx` — root client component driving screen state
 - `src/components/screens/` — one file per step in the flow (`HomeScreen`, `LevelScreen`, `TypeScreen`, `BudgetScreen`, `SearchScreen`, `ResultsScreen`, `DetailScreen`, `ChatScreen`, `GameScreen`, `ShopScreen`), plus `shared.tsx` for common UI bits
 - `src/components/BottomNav.tsx` — persistent bottom navigation
+- `src/components/GearIcon.tsx` — original SVG gear icons (`GearIcon`, `GearTile`) used instead of product photos
 - `src/lib/gear-data.ts` — static equipment/gear dataset
+- `src/lib/rate-limit.ts` — best-effort in-memory limiter for the AI API routes
 - `src/lib/game-render.ts` — canvas geometry constants + all pure drawing functions for the Shootout mini-game (goalie, shooter, skaters, celebrations) — no React, no state
 - `src/lib/game-teams.ts` — static team/player roster data for the Shootout mini-game, same shape as `gear-data.ts`
 - `src/lib/game-economy.ts` — pure functions for OVR speed multiplier, goal currency reward, and shop unlock cost

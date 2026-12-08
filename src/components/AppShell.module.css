@@ -11,7 +11,9 @@
   width: 100%;
   max-width: 480px;
   height: 100dvh;
-  background: var(--fg-bg);
+  background:
+    radial-gradient(130% 55% at 50% -8%, #dcebfb 0%, rgba(220, 235, 251, 0) 70%),
+    var(--fg-bg);
   overflow: hidden;
   font-family: var(--font-hanken), system-ui, sans-serif;
   color: var(--fg-ink);

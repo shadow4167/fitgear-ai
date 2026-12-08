@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { catalog } from "@/lib/gear-data";
-import { cheapestStore } from "@/lib/recommend";
+import { listPrice } from "@/lib/recommend";
 import { GAME_TEAMS, goalieFor, shooterFor } from "@/lib/game-teams";
 import { currencyForGoal, ovrMultiplier } from "@/lib/game-economy";
 import { generateOnIceSkaters, isLaneBlocked, resolvePass } from "@/lib/game-play";
@@ -586,7 +586,7 @@ export default function GameScreen({
       </div>
 
       <div style={{ fontSize: 12.5, color: "#92A0B0", marginBottom: 10 }}>
-        {stick.brand} {stick.model} · ${cheapestStore(stick).price} · Shot speed:{" "}
+        {stick.brand} {stick.model} · ${listPrice(stick)} · Shot speed:{" "}
         <span style={{ color: "var(--fg-brand)", fontWeight: 700 }}>{SPEED_LABEL[speedTier]}</span>
       </div>
 

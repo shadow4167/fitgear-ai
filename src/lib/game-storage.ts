@@ -1,9 +1,10 @@
+import { catalog } from "./gear-data";
 import type { GameWallet } from "@/types/fitgear";
 
 const WALLET_KEY = "fitgear:game-wallet";
 const TUTORIAL_KEY = "fitgear:game-tutorial-seen";
-const WELCOME_KEY = "fitgear:welcome-seen";
-const STARTER_STICK_ID = "stick-sherwood-rekkerelementone";
+const NAME_KEY = "fitgear:profile-name";
+const STARTER_STICK_ID = catalog.stick.candidates[0].id;
 
 export const DEFAULT_WALLET: GameWallet = {
   currency: 0,
@@ -17,7 +18,12 @@ export function loadWallet(): GameWallet {
     if (!raw) return DEFAULT_WALLET;
     const parsed = JSON.parse(raw) as GameWallet;
     if (typeof parsed.currency !== "number" || !Array.isArray(parsed.ownedStickIds)) return DEFAULT_WALLET;
-    return parsed;
+    // Sticks saved under an older catalog may no longer exist.
+    const owned = parsed.ownedStickIds.filter((id) => catalog.stick.candidates.some((c) => c.id === id));
+    return {
+      currency: parsed.currency,
+      ownedStickIds: owned.includes(STARTER_STICK_ID) ? owned : [STARTER_STICK_ID, ...owned],
+    };
   } catch {
     return DEFAULT_WALLET;
   }
@@ -50,18 +56,35 @@ export function saveTutorialSeen(): void {
   }
 }
 
-export function loadWelcomeSeen(): boolean {
-  try {
-    return window.localStorage.getItem(WELCOME_KEY) === "1";
-  } catch {
-    return false;
-  }
+// Kept in memory too, so the profile still works for the session when storage is blocked.
+let profileName: string | null | undefined;
+const profileListeners = new Set<() => void>();
+
+export function subscribeProfileName(listener: () => void): () => void {
+  profileListeners.add(listener);
+  return () => {
+    profileListeners.delete(listener);
+  };
 }
 
-export function saveWelcomeSeen(): void {
-  try {
-    window.localStorage.setItem(WELCOME_KEY, "1");
-  } catch {
-    // storage unavailable (quota, private browsing) — silently skip persistence
+export function loadProfileName(): string | null {
+  if (profileName === undefined) {
+    try {
+      profileName = window.localStorage.getItem(NAME_KEY);
+    } catch {
+      profileName = null;
+    }
   }
+  return profileName;
+}
+
+export function saveProfileName(name: string | null): void {
+  profileName = name;
+  try {
+    if (name === null) window.localStorage.removeItem(NAME_KEY);
+    else window.localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // storage unavailable (quota, private browsing) — the in-memory copy still applies
+  }
+  profileListeners.forEach((listener) => listener());
 }

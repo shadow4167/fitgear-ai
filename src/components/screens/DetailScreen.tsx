@@ -1,20 +1,22 @@
-import Image from "next/image";
+import GearIcon, { GEAR_TILE_BG } from "@/components/GearIcon";
 import { equipment } from "@/lib/gear-data";
+import { sizeLabel } from "@/lib/recommend";
 import type { ResultEntry } from "@/types/fitgear";
 import { BackButton } from "./shared";
 
 interface Props {
+  name: string;
   res: ResultEntry;
   recapLevel: string;
   onBack: () => void;
   onAskGuide: () => void;
 }
 
-export default function DetailScreen({ res, recapLevel, onBack, onAskGuide }: Props) {
+export default function DetailScreen({ name, res, recapLevel, onBack, onAskGuide }: Props) {
   const { top, category } = res;
   const { stores, specs } = top;
-  const bestStore = stores.reduce((a, b) => (b.price < a.price ? b : a), stores[0]);
   const equipId = equipment.find((e) => e.name === category)?.id;
+  const size = equipId && sizeLabel(equipId, top.size);
 
   return (
     <div style={{ minHeight: "100%", padding: "58px 18px 40px", boxSizing: "border-box", animation: "fgIn .3s ease" }}>
@@ -25,15 +27,16 @@ export default function DetailScreen({ res, recapLevel, onBack, onAskGuide }: Pr
 
       <div
         style={{
-          position: "relative",
           height: 180,
           borderRadius: 20,
-          background: "#EAF3FB",
-          overflow: "hidden",
+          background: GEAR_TILE_BG,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
           marginBottom: 18,
         }}
       >
-        {equipId && <Image src={`/equipment/${equipId}.png`} alt={category} fill sizes="480px" style={{ objectFit: "contain", padding: 28 }} />}
+        {equipId && <GearIcon id={equipId} size={128} />}
       </div>
 
       <div style={{ fontSize: 13, fontWeight: 700, color: "var(--fg-brand)" }}>{top.brand}</div>
@@ -45,46 +48,42 @@ export default function DetailScreen({ res, recapLevel, onBack, onAskGuide }: Pr
       </div>
 
       <div style={{ background: "#fff", borderRadius: 18, padding: 18, boxShadow: "0 4px 16px rgba(19,38,63,.05)", marginBottom: 16 }}>
-        <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 12, letterSpacing: ".5px", textTransform: "uppercase", color: "#92A0B0", marginBottom: 14 }}>
-          Where to buy
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14 }}>
+          <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 12, letterSpacing: ".5px", textTransform: "uppercase", color: "#92A0B0" }}>
+            Where to buy
+          </div>
+          <div style={{ fontSize: 11.5, color: "#92A0B0" }}>
+            <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 18, color: "var(--fg-brand-deep)" }}>${top.price}</span>{" "}
+            {size || "typical"} price
+          </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {stores.map((st) => {
-            const isBest = st.name === bestStore.name && st.price === bestStore.price;
-            return (
-              <div
-                key={st.name}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "11px 13px",
-                  borderRadius: 13,
-                  background: isBest ? "#EAF3FB" : "#F6F9FC",
-                  boxShadow: isBest ? "inset 0 0 0 1.5px var(--fg-brand)" : "none",
-                }}
-              >
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14.5, display: "flex", alignItems: "center", gap: 8 }}>
-                    {st.name}
-                    {isBest && (
-                      <span style={{ background: "var(--fg-brand)", color: "#fff", fontSize: 9.5, fontWeight: 800, padding: "2px 7px", borderRadius: 6, letterSpacing: ".3px" }}>
-                        BEST PRICE
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 11.5, color: "#92A0B0", marginTop: 1 }}>{st.cond}</div>
-                </div>
-                <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 18, color: "var(--fg-brand-deep)" }}>${st.price}</div>
+          {stores.map((st) => (
+            <a
+              key={st.name}
+              href={st.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 13px", borderRadius: 13, background: "#F6F9FC" }}
+            >
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 700, fontSize: 14.5 }}>{st.name}</div>
+                <div style={{ fontSize: 11.5, color: "#92A0B0", marginTop: 1 }}>Find this exact {category.toLowerCase()}</div>
               </div>
-            );
-          })}
+              <span style={{ background: "var(--fg-brand)", color: "#fff", fontSize: 12.5, fontWeight: 700, padding: "8px 13px", borderRadius: 10 }}>
+                Shop ›
+              </span>
+            </a>
+          ))}
+        </div>
+        <div style={{ fontSize: 11.5, color: "#92A0B0", marginTop: 12, lineHeight: 1.4 }}>
+          Opens the store in your browser. Prices change, so check the store for today&rsquo;s price.
         </div>
       </div>
 
       <div style={{ background: "#fff", borderRadius: 18, padding: 18, boxShadow: "0 4px 16px rgba(19,38,63,.05)", marginBottom: 16 }}>
         <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 12, letterSpacing: ".5px", textTransform: "uppercase", color: "#92A0B0", marginBottom: 12 }}>
-          Why it fits your level
+          Why it fits you{name && `, ${name}`}
         </div>
         <p style={{ fontSize: 13.5, lineHeight: 1.5, color: "#3F5066", margin: "0 0 14px" }}>{top.why}</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>

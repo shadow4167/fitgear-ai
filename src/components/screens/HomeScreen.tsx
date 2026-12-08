@@ -1,4 +1,4 @@
-import Image from "next/image";
+import GearIcon, { GearTile } from "@/components/GearIcon";
 import type { EquipId } from "@/types/fitgear";
 
 interface QuickPick {
@@ -9,13 +9,24 @@ interface QuickPick {
 }
 
 interface Props {
+  name: string;
+  onProfile: () => void;
   onFindGear: () => void;
   onAskGuide: () => void;
   onPlay: () => void;
   quickPicks: QuickPick[];
 }
 
-export default function HomeScreen({ onFindGear, onAskGuide, onPlay, quickPicks }: Props) {
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+}
+
+export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, onPlay, quickPicks }: Props) {
   return (
     <div
       style={{
@@ -45,27 +56,34 @@ export default function HomeScreen({ onFindGear, onAskGuide, onPlay, quickPicks 
         <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 20, letterSpacing: "-.3px" }}>
           FitGear<span style={{ color: "var(--fg-brand)" }}> AI</span>
         </span>
-        <div
+        <button
+          onClick={onProfile}
+          aria-label="Your profile"
           style={{
             marginLeft: "auto",
-            width: 34,
-            height: 34,
+            width: 38,
+            height: 38,
             borderRadius: "50%",
-            background: "#fff",
-            border: "1px solid rgba(19,38,63,.08)",
+            border: "2px solid #fff",
+            cursor: "pointer",
+            background: "linear-gradient(135deg, #3B7BEA, var(--fg-brand))",
+            boxShadow: "0 4px 12px rgba(31,95,212,.3)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            fontFamily: "var(--font-archivo)",
             fontWeight: 700,
-            fontSize: 13,
-            color: "#5B6B7E",
+            fontSize: 13.5,
+            color: "#fff",
           }}
         >
-          NB
-        </div>
+          {initials(name)}
+        </button>
       </div>
 
-      <div style={{ fontSize: 14, color: "#5B6B7E", fontWeight: 600, marginBottom: 6 }}>Let&rsquo;s gear up, Neil.</div>
+      <div style={{ fontSize: 14, color: "#5B6B7E", fontWeight: 600, marginBottom: 6 }}>
+        Let&rsquo;s gear up{name && `, ${name}`}.
+      </div>
       <h1
         style={{
           fontFamily: "var(--font-archivo)",
@@ -86,18 +104,31 @@ export default function HomeScreen({ onFindGear, onAskGuide, onPlay, quickPicks 
         style={{
           border: "none",
           cursor: "pointer",
+          position: "relative",
+          overflow: "hidden",
           textAlign: "left",
-          background: "var(--fg-brand-deep)",
+          background: "linear-gradient(135deg, #0C2038 0%, #17407A 100%)",
           color: "#fff",
           borderRadius: 22,
-          padding: 22,
+          padding: "26px 22px",
           display: "flex",
           alignItems: "center",
           gap: 16,
-          boxShadow: "0 14px 30px rgba(16,42,71,.28)",
+          boxShadow: "0 16px 32px rgba(16,42,71,.3)",
           marginBottom: 12,
         }}
       >
+        <div
+          style={{
+            position: "absolute",
+            right: -46,
+            top: -58,
+            width: 190,
+            height: 190,
+            borderRadius: "50%",
+            border: "26px solid rgba(255,255,255,.05)",
+          }}
+        />
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 18, letterSpacing: "-.3px" }}>
             Find my gear
@@ -125,7 +156,7 @@ export default function HomeScreen({ onFindGear, onAskGuide, onPlay, quickPicks 
       <button
         onClick={onAskGuide}
         style={{
-          border: "1px solid rgba(19,38,63,.1)",
+          border: "none",
           cursor: "pointer",
           textAlign: "left",
           background: "#fff",
@@ -135,7 +166,8 @@ export default function HomeScreen({ onFindGear, onAskGuide, onPlay, quickPicks 
           display: "flex",
           alignItems: "center",
           gap: 14,
-          marginBottom: 30,
+          boxShadow: "0 6px 18px rgba(19,38,63,.06)",
+          marginBottom: 12,
         }}
       >
         <div
@@ -168,7 +200,7 @@ export default function HomeScreen({ onFindGear, onAskGuide, onPlay, quickPicks 
       <button
         onClick={onPlay}
         style={{
-          border: "1px solid rgba(19,38,63,.1)",
+          border: "none",
           cursor: "pointer",
           textAlign: "left",
           background: "#fff",
@@ -178,21 +210,23 @@ export default function HomeScreen({ onFindGear, onAskGuide, onPlay, quickPicks 
           display: "flex",
           alignItems: "center",
           gap: 14,
+          boxShadow: "0 6px 18px rgba(19,38,63,.06)",
           marginBottom: 30,
         }}
       >
         <div
           style={{
-            position: "relative",
             width: 38,
             height: 38,
             borderRadius: "50%",
-            background: "#EAF3FB",
+            background: "#E6F1FB",
             flexShrink: 0,
-            overflow: "hidden",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <Image src="/equipment/hockeypuck.png" alt="Shootout" fill sizes="38px" style={{ objectFit: "contain", padding: 6 }} />
+          <GearIcon id="puck" size={24} />
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16 }}>Play Shootout</div>
@@ -219,30 +253,19 @@ export default function HomeScreen({ onFindGear, onAskGuide, onPlay, quickPicks 
             key={q.id}
             onClick={q.onPick}
             style={{
-              border: "1px solid rgba(19,38,63,.08)",
+              border: "none",
               cursor: "pointer",
               textAlign: "left",
               background: "#fff",
               borderRadius: 16,
-              padding: 14,
+              padding: 12,
+              boxShadow: "0 4px 14px rgba(19,38,63,.05)",
               display: "flex",
               alignItems: "center",
               gap: 11,
             }}
           >
-            <div
-              style={{
-                position: "relative",
-                width: 34,
-                height: 34,
-                borderRadius: 9,
-                background: "#EAF3FB",
-                flexShrink: 0,
-                overflow: "hidden",
-              }}
-            >
-              <Image src={`/equipment/${q.id}.png`} alt={q.name} fill sizes="34px" style={{ objectFit: "contain", padding: 4 }} />
-            </div>
+            <GearTile id={q.id} size={40} />
             <div>
               <div style={{ fontWeight: 700, fontSize: 14 }}>{q.name}</div>
               <div style={{ fontSize: 11.5, color: "#92A0B0" }}>from {q.from}</div>

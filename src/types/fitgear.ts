@@ -1,6 +1,7 @@
 export type Tier = "Beginner" | "House League" | "Travel" | "AA" | "AAA";
 export type Position = "Forward" | "Defense" | "Goalie";
 export type Division = "U10" | "U12" | "U14" | "U16" | "U18";
+export type SizeClass = "Youth" | "Junior" | "Intermediate" | "Senior";
 export type EquipId =
   | "helmet"
   | "skates"
@@ -21,7 +22,8 @@ export type Screen =
   | "detail"
   | "chat"
   | "game"
-  | "shop";
+  | "shop"
+  | "profile";
 
 export interface Equipment {
   id: EquipId;
@@ -29,10 +31,9 @@ export interface Equipment {
   desc: string;
 }
 
-export interface StoreOffer {
+export interface StoreLink {
   name: string;
-  price: number;
-  cond: string;
+  url: string;
 }
 
 export interface GearCandidate {
@@ -41,36 +42,34 @@ export interface GearCandidate {
   model: string;
   specs: string[];
   tierFit: Tier[];
-  positionFit?: Position[];
-  stores: StoreOffer[];
+  year?: number;
+  prices: Partial<Record<SizeClass, number>>;
 }
 
 export interface GearCatalogEntry {
   category: string;
-  low: number;
-  avg: number;
-  high: number;
   candidates: GearCandidate[];
 }
 
 export interface TopPick {
   brand: string;
   model: string;
+  size: SizeClass;
   price: number;
-  store: string;
   fit: string;
   why: string;
   specs: string[];
-  stores: StoreOffer[];
+  stores: StoreLink[];
 }
 
 export interface AltPick {
   brand: string;
   model: string;
+  size: SizeClass;
   price: number;
-  store: string;
   fit: string;
   note: string;
+  url: string;
 }
 
 export interface ResultEntry {
@@ -87,14 +86,32 @@ export interface ChatRec {
   category: string;
   brand: string;
   model: string;
+  size: SizeClass;
   price: number;
-  store: string;
+}
+
+export interface ChatSource {
+  title: string;
+  url: string;
 }
 
 export interface ChatMessage {
   role: "guide" | "user";
   text: string;
   rec?: ChatRec;
+  sources?: ChatSource[];
+  searchHtml?: string;
+}
+
+export interface ChatReply {
+  reply: string;
+  rec?: ChatRec;
+  sources?: ChatSource[];
+  searchHtml?: string;
+  tier?: Tier;
+  position?: Position;
+  division?: Division;
+  budget?: number;
 }
 
 export interface GameTeam {

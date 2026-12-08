@@ -1,11 +1,13 @@
 import type { KeyboardEvent } from "react";
-import Image from "next/image";
+import { GearTile } from "@/components/GearIcon";
+import { sizeLabel } from "@/lib/recommend";
 import type { ChatMessage, ChatRec } from "@/types/fitgear";
 import { BackButton } from "./shared";
 
-const SUGGESTIONS = ["What helmet for AAA?", "Cheapest skates under $500", "Best value stick"];
+const SUGGESTIONS = ["Best light stick for me?", "What sticks are new this year?", "Cheapest skates under $500"];
 
 interface Props {
+  name: string;
   messages: ChatMessage[];
   typing: boolean;
   draft: string;
@@ -16,7 +18,7 @@ interface Props {
   onBack: () => void;
 }
 
-export default function ChatScreen({ messages, typing, draft, onDraftChange, onSend, onSuggestion, onSelectRec, onBack }: Props) {
+export default function ChatScreen({ name, messages, typing, draft, onDraftChange, onSend, onSuggestion, onSelectRec, onBack }: Props) {
   const showSuggestions = messages.length <= 1 && !typing;
 
   function onDraftKey(e: KeyboardEvent<HTMLInputElement>) {
@@ -81,7 +83,7 @@ export default function ChatScreen({ messages, typing, draft, onDraftChange, onS
                   boxShadow: "0 2px 10px rgba(19,38,63,.06)",
                 }}
               >
-                {m.text}
+                {m.text.replaceAll("{name}", name || "there")}
                 {m.rec && (
                   <button
                     onClick={() => onSelectRec(m.rec!)}
@@ -101,16 +103,14 @@ export default function ChatScreen({ messages, typing, draft, onDraftChange, onS
                       color: "inherit",
                     }}
                   >
-                    <div style={{ position: "relative", width: 46, height: 46, borderRadius: 10, flexShrink: 0, background: "#EAF3FB", overflow: "hidden" }}>
-                      <Image src={`/equipment/${m.rec.id}.png`} alt={m.rec.model} fill sizes="46px" style={{ objectFit: "contain", padding: 5 }} />
-                    </div>
+                    <GearTile id={m.rec.id} size={46} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 11, fontWeight: 700, color: "var(--fg-brand)" }}>
                         {m.rec.brand} · {m.rec.category}
                       </div>
                       <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 14.5, color: "#13263F" }}>{m.rec.model}</div>
                       <div style={{ fontSize: 11.5, color: "#92A0B0" }}>
-                        ${m.rec.price} at {m.rec.store}
+                        {["$" + m.rec.price, sizeLabel(m.rec.id, m.rec.size)].filter(Boolean).join(" · ")}
                       </div>
                     </div>
                     <svg width="16" height="16" viewBox="0 0 18 18" fill="none" style={{ flexShrink: 0, opacity: 0.5 }}>
@@ -118,6 +118,24 @@ export default function ChatScreen({ messages, typing, draft, onDraftChange, onS
                     </svg>
                   </button>
                 )}
+                {m.sources && m.sources.length > 0 && (
+                  <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "#92A0B0" }}>Checked on the web:</span>
+                    {m.sources.map((src) => (
+                      <a
+                        key={src.url}
+                        href={src.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: 11, fontWeight: 700, color: "var(--fg-brand)", background: "#EAF3FB", padding: "4px 9px", borderRadius: 8 }}
+                      >
+                        {src.title}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {/* Google's terms require showing its Search Suggestions with any web-grounded answer. */}
+                {m.searchHtml && <div style={{ marginTop: 10 }} dangerouslySetInnerHTML={{ __html: m.searchHtml }} />}
               </div>
             </div>
           );
@@ -176,7 +194,7 @@ export default function ChatScreen({ messages, typing, draft, onDraftChange, onS
             onChange={(e) => onDraftChange(e.target.value)}
             onKeyDown={onDraftKey}
             placeholder="Ask about gear, level, or budget…"
-            style={{ flex: 1, border: "none", outline: "none", background: "none", fontFamily: "var(--font-hanken)", fontSize: 14.5, color: "#13263F", minWidth: 0 }}
+            style={{ flex: 1, border: "none", outline: "none", background: "none", fontFamily: "var(--font-hanken)", fontSize: 16, color: "#13263F", minWidth: 0 }}
           />
           <button
             onClick={onSend}

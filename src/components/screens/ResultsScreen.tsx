@@ -1,8 +1,10 @@
-import Image from "next/image";
+import GearIcon, { GEAR_TILE_BG, GearTile } from "@/components/GearIcon";
 import { equipment } from "@/lib/gear-data";
+import { sizeLabel } from "@/lib/recommend";
 import type { ResultEntry } from "@/types/fitgear";
 
 interface Props {
+  name: string;
   res: ResultEntry;
   budget: number;
   recapLevel: string;
@@ -20,6 +22,7 @@ function pct(v: number, low: number, high: number) {
 }
 
 export default function ResultsScreen({
+  name,
   res,
   budget,
   recapLevel,
@@ -98,20 +101,21 @@ export default function ResultsScreen({
           <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
             <path d="M7 1l1.7 3.6L12.5 5l-2.8 2.7.7 3.9L7 9.7 3.6 11.6l.7-3.9L1.5 5l3.8-.4L7 1z" fill="#fff" />
           </svg>
-          TOP PICK FOR YOU
+          TOP PICK FOR {name ? name.toUpperCase() : "YOU"}
         </div>
 
         <div
           style={{
-            position: "relative",
             height: 140,
             borderRadius: 16,
-            background: "#EAF3FB",
-            overflow: "hidden",
+            background: GEAR_TILE_BG,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             marginBottom: 16,
           }}
         >
-          {equipId && <Image src={`/equipment/${equipId}.png`} alt={recapCat} fill sizes="440px" style={{ objectFit: "contain", padding: 22 }} />}
+          {equipId && <GearIcon id={equipId} size={104} />}
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
@@ -126,7 +130,9 @@ export default function ResultsScreen({
             <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 27, letterSpacing: "-.6px", color: "var(--fg-brand-deep)" }}>
               ${top.price}
             </div>
-            <div style={{ fontSize: 11.5, color: "#92A0B0" }}>at {top.store}</div>
+            <div style={{ fontSize: 11.5, color: "#92A0B0" }}>
+              {(equipId && sizeLabel(equipId, top.size)) || "typical"} price
+            </div>
           </div>
         </div>
 
@@ -231,13 +237,14 @@ export default function ResultsScreen({
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {alts.map((a) => (
-          <div
+          <a
             key={a.brand + a.model}
+            href={a.url}
+            target="_blank"
+            rel="noopener noreferrer"
             style={{ background: "#fff", borderRadius: 16, padding: 13, display: "flex", alignItems: "center", gap: 13, boxShadow: "0 3px 12px rgba(19,38,63,.05)" }}
           >
-            <div style={{ position: "relative", width: 52, height: 52, borderRadius: 11, flexShrink: 0, background: "#EAF3FB", overflow: "hidden" }}>
-              {equipId && <Image src={`/equipment/${equipId}.png`} alt={a.model} fill sizes="52px" style={{ objectFit: "contain", padding: 6 }} />}
-            </div>
+            {equipId && <GearTile id={equipId} size={52} />}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 11.5, fontWeight: 700, color: "var(--fg-brand)" }}>{a.brand}</div>
               <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 15, letterSpacing: "-.2px" }}>{a.model}</div>
@@ -245,9 +252,9 @@ export default function ResultsScreen({
             </div>
             <div style={{ textAlign: "right", flexShrink: 0 }}>
               <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 17, color: "var(--fg-brand-deep)" }}>${a.price}</div>
-              <div style={{ fontSize: 10.5, color: "#92A0B0" }}>{a.store}</div>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--fg-brand)" }}>Shop ›</div>
             </div>
-          </div>
+          </a>
         ))}
       </div>
 

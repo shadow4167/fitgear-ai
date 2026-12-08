@@ -3,12 +3,20 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import styles from "./AppShell.module.css";
 import { catalog, equipment, searchSources } from "@/lib/gear-data";
-import { deterministicChatReply, deterministicRecommendation, toTopPick } from "@/lib/recommend";
-import { loadWallet, loadWelcomeSeen, saveWallet, saveWelcomeSeen } from "@/lib/game-storage";
+import { deterministicChatReply, deterministicRecommendation, priceRange, toTopPick } from "@/lib/recommend";
+import {
+  DEFAULT_WALLET,
+  loadProfileName,
+  loadWallet,
+  saveProfileName,
+  saveWallet,
+  subscribeProfileName,
+} from "@/lib/game-storage";
 import { GAME_TEAMS } from "@/lib/game-teams";
 import type {
   ChatMessage,
   ChatRec,
+  ChatReply,
   Division,
   EquipId,
   GameWallet,
@@ -30,13 +38,12 @@ import ChatScreen from "./screens/ChatScreen";
 import GameScreen from "./screens/GameScreen";
 import ShopScreen from "./screens/ShopScreen";
 
-const noopSubscribe = () => () => {};
-
 const BMIN = 50;
 const BMAX = 1500;
 
+// "{name}" is swapped for the profile name on screen only, so the name never reaches the AI.
 const GREETING =
-  "Hey, I'm your FitGear coach — like a hockey-shop pro in your pocket. Tell me your level, what you need, and your budget, and I'll point you to the right gear.";
+  "Hey {name}! I'm your FitGear coach — like a hockey-shop pro in your pocket. Tell me your level, what you need, and your budget, and I'll point you to the right gear.";
 
 export default function FitGearApp() {
   const [screen, setScreen] = useState<Screen>("home");
@@ -55,6 +62,7 @@ export default function FitGearApp() {
     res: ResultEntry;
     tier: Tier;
     position: Position;
+    division: Division;
     budget: number;
   } | null>(null);
   const [chatResult, setChatResult] = useState<ResultEntry | null>(null);
@@ -72,10 +80,10 @@ export default function FitGearApp() {
     saveWallet(wallet);
   }, [wallet]);
 
-  // Server snapshot is "seen" because localStorage doesn't exist during the prerender.
-  const welcomeSeen = useSyncExternalStore(noopSubscribe, loadWelcomeSeen, () => true);
-  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
-  const showWelcome = !welcomeSeen && !welcomeDismissed;
+  // Server snapshot is "unknown" because localStorage doesn't exist during the prerender.
+  const storedName = useSyncExternalStore<string | null | undefined>(subscribeProfileName, loadProfileName, () => undefined);
+  const showWelcome = storedName === null;
+  const name = storedName ?? "";
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -110,7 +118,7 @@ export default function FitGearApp() {
 
     function maybeFinish() {
       if (!timerDone || !fetchedResult) return;
-      setSearch({ res: fetchedResult, tier, position, budget });
+      setSearch({ res: fetchedResult, tier, position, division, budget });
       setTimeout(() => go("results"), 350);
     }
 
@@ -130,13 +138,16 @@ export default function FitGearApp() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ equip, tier, position, division, budget }),
     })
-      .then((r) => r.json() as Promise<ResultEntry>)
+      .then((r) => {
+        if (!r.ok) throw new Error("recommend request failed");
+        return r.json() as Promise<ResultEntry>;
+      })
       .then((data) => {
         fetchedResult = data;
         maybeFinish();
       })
       .catch(() => {
-        fetchedResult = deterministicRecommendation(equip, tier, position, budget);
+        fetchedResult = deterministicRecommendation(equip, tier, position, division, budget);
         maybeFinish();
       });
   }
@@ -145,7 +156,7 @@ export default function FitGearApp() {
     if (typing) return;
     const t = (text ?? draft).trim();
     if (!t) return;
-    const history = messages;
+    const history = messages.map(({ role, text }) => ({ role, text }));
     setMessages((m) => [...m, { role: "user", text: t }]);
     setDraft("");
     setTyping(true);
@@ -153,27 +164,22 @@ export default function FitGearApp() {
     fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: t, history, tier, position, budget }),
+      body: JSON.stringify({ message: t, history, tier, position, division, budget }),
     })
-      .then(
-        (r) =>
-          r.json() as Promise<{
-            reply: string;
-            rec?: ChatRec;
-            tier?: Tier;
-            position?: Position;
-            budget?: number;
-          }>,
-      )
+      .then((r) => {
+        if (!r.ok) throw new Error("chat request failed");
+        return r.json() as Promise<ChatReply>;
+      })
       .then(applyChatReply)
-      .catch(() => applyChatReply(deterministicChatReply(t, tier, position, budget)))
+      .catch(() => applyChatReply(deterministicChatReply(t, tier, position, division, budget)))
       .finally(() => setTyping(false));
   }
 
-  function applyChatReply(data: { reply: string; rec?: ChatRec; tier?: Tier; position?: Position; budget?: number }) {
-    setMessages((m) => [...m, { role: "guide", text: data.reply, rec: data.rec }]);
+  function applyChatReply(data: ChatReply) {
+    setMessages((m) => [...m, { role: "guide", text: data.reply, rec: data.rec, sources: data.sources, searchHtml: data.searchHtml }]);
     if (data.tier) setTier(data.tier);
     if (data.position) setPosition(data.position);
+    if (data.division) setDivision(data.division);
     if (data.budget) setBudget(Math.min(BMAX, Math.max(BMIN, Math.round(data.budget))));
   }
 
@@ -182,13 +188,16 @@ export default function FitGearApp() {
       (c) => c.brand === rec.brand && c.model === rec.model,
     );
     if (!candidate) return;
-    const entry = catalog[rec.id];
     setChatResult({
-      category: entry.category,
-      low: entry.low,
-      avg: entry.avg,
-      high: entry.high,
-      top: toTopPick(candidate, tier, position, "Recommended by your FitGear coach based on your level and budget."),
+      category: rec.category,
+      ...priceRange(rec.id, division),
+      top: toTopPick(
+        rec.id,
+        { candidate, size: rec.size, price: rec.price },
+        tier,
+        position,
+        "Recommended by your FitGear coach based on your level and budget.",
+      ),
       alts: [],
     });
     setDetailBack("chat");
@@ -196,16 +205,16 @@ export default function FitGearApp() {
   }
 
   const catalogEntry = catalog[equip];
+  const budgetRange = priceRange(equip, division);
   const showNav = !showWelcome && (screen === "home" || screen === "results");
 
   const quickPicks = (["helmet", "skates", "stick", "gloves"] as EquipId[]).map(
     (id) => {
       const e = equipment.find((x) => x.id === id)!;
-      const c = catalog[id];
       return {
         id,
         name: e.name,
-        from: "$" + c.low,
+        from: "$" + priceRange(id, division).low,
         onPick: () => {
           setEquip(id);
           setSkipTypeStep(true);
@@ -219,16 +228,27 @@ export default function FitGearApp() {
     <div className={styles.page}>
       <div className={styles.frame}>
         <div ref={scrollRef} className={`${styles.scroll} fgScroll`}>
-          {showWelcome && (
+          {showWelcome && <WelcomeScreen onSave={saveProfileName} />}
+          {!showWelcome && screen === "profile" && (
             <WelcomeScreen
-              onContinue={() => {
-                saveWelcomeSeen();
-                setWelcomeDismissed(true);
+              initialName={name}
+              onSave={(newName) => {
+                saveProfileName(newName);
+                go("home");
+              }}
+              onBack={() => go("home")}
+              onDelete={() => {
+                if (!window.confirm("Delete your profile and Shootout coins from this device?")) return;
+                saveProfileName(null);
+                setWallet(DEFAULT_WALLET);
+                go("home");
               }}
             />
           )}
           {!showWelcome && screen === "home" && (
             <HomeScreen
+              name={name}
+              onProfile={() => go("profile")}
               onFindGear={() => {
                 setSkipTypeStep(false);
                 go("level");
@@ -240,6 +260,7 @@ export default function FitGearApp() {
           )}
           {screen === "level" && (
             <LevelScreen
+              name={name}
               tier={tier}
               position={position}
               division={division}
@@ -265,8 +286,8 @@ export default function FitGearApp() {
               bmax={BMAX}
               tier={tier}
               category={catalogEntry.category}
-              low={catalogEntry.low}
-              high={catalogEntry.high}
+              low={budgetRange.low}
+              high={budgetRange.high}
               recapLevel={`${tier} ${position}`}
               recapDiv={division}
               recapCat={catalogEntry.category}
@@ -277,6 +298,7 @@ export default function FitGearApp() {
           )}
           {screen === "search" && (
             <SearchScreen
+              name={name}
               searchStep={searchStep}
               recapCat={catalogEntry.category}
               recapLevel={`${tier} ${position}`}
@@ -285,10 +307,11 @@ export default function FitGearApp() {
           )}
           {screen === "results" && search && (
             <ResultsScreen
+              name={name}
               res={search.res}
               budget={search.budget}
               recapLevel={`${search.tier} ${search.position}`}
-              recapDiv={division}
+              recapDiv={search.division}
               recapCat={search.res.category}
               recapBudget={"$" + search.budget}
               onBack={() => go("budget")}
@@ -302,6 +325,7 @@ export default function FitGearApp() {
           )}
           {screen === "detail" && detailBack === "chat" && chatResult && (
             <DetailScreen
+              name={name}
               res={chatResult}
               recapLevel={`${tier} ${position}`}
               onBack={() => go("chat")}
@@ -310,6 +334,7 @@ export default function FitGearApp() {
           )}
           {screen === "detail" && detailBack === "results" && search && (
             <DetailScreen
+              name={name}
               res={search.res}
               recapLevel={`${search.tier} ${search.position}`}
               onBack={() => go(detailBack)}
@@ -318,6 +343,7 @@ export default function FitGearApp() {
           )}
           {screen === "chat" && (
             <ChatScreen
+              name={name}
               messages={messages}
               typing={typing}
               draft={draft}
@@ -346,6 +372,7 @@ export default function FitGearApp() {
           )}
           {screen === "shop" && (
             <ShopScreen
+              name={name}
               wallet={wallet}
               onBuy={(stickId, cost) =>
                 setWallet((w) => ({ currency: w.currency - cost, ownedStickIds: [...w.ownedStickIds, stickId] }))
