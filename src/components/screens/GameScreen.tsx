@@ -29,6 +29,9 @@ import {
 import type { GameWallet, GearCandidate, OnIceSkater, Tier } from "@/types/fitgear";
 import { BackButton, Chip } from "./shared";
 
+// Drawn at 3x so it stays sharp on Retina phone screens (the canvas is stretched to full width).
+const PIXEL_SCALE = 3;
+
 const TIER_RANK: Record<Tier, number> = {
   Beginner: 0,
   "House League": 1,
@@ -296,6 +299,7 @@ export default function GameScreen({
   function draw() {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
+    ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#eef3f8";
     ctx.fillRect(0, 0, W, H);
@@ -607,8 +611,8 @@ export default function GameScreen({
       <div style={{ position: "relative", borderRadius: 18, overflow: "hidden", boxShadow: "0 4px 20px rgba(19,38,63,.1)" }}>
         <canvas
           ref={canvasRef}
-          width={W}
-          height={H}
+          width={W * PIXEL_SCALE}
+          height={H * PIXEL_SCALE}
           onClick={handleCanvasClick}
           style={{ width: "100%", height: "auto", display: "block", cursor: busy ? "default" : "crosshair" }}
         />
