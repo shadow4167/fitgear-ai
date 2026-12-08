@@ -10,9 +10,11 @@ interface Props {
   recapLevel: string;
   onBack: () => void;
   onAskGuide: () => void;
+  saved: boolean;
+  onToggleSave: () => void;
 }
 
-export default function DetailScreen({ name, res, recapLevel, onBack, onAskGuide }: Props) {
+export default function DetailScreen({ name, res, recapLevel, onBack, onAskGuide, saved, onToggleSave }: Props) {
   const { top, category } = res;
   const { stores, specs } = top;
   const equipId = equipment.find((e) => e.name === category)?.id;
@@ -22,7 +24,26 @@ export default function DetailScreen({ name, res, recapLevel, onBack, onAskGuide
     <div style={{ minHeight: "100%", padding: "58px 18px 40px", boxSizing: "border-box", animation: "fgIn .3s ease" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 13, marginBottom: 18 }}>
         <BackButton onClick={onBack} />
-        <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16 }}>Gear details</div>
+        <div style={{ flex: 1, fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16 }}>Gear details</div>
+        <button
+          type="button"
+          onClick={onToggleSave}
+          aria-pressed={saved}
+          style={{
+            border: "none",
+            borderRadius: 12,
+            padding: "9px 14px",
+            cursor: "pointer",
+            fontFamily: "var(--font-hanken)",
+            fontWeight: 700,
+            fontSize: 14,
+            background: saved ? "#FDE8EC" : "#fff",
+            color: saved ? "#D1344F" : "#13263F",
+            boxShadow: "inset 0 0 0 1px rgba(19,38,63,.1)",
+          }}
+        >
+          {saved ? "♥ Saved" : "♡ Save"}
+        </button>
       </div>
 
       <div

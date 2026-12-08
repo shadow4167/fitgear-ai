@@ -1,9 +1,11 @@
 import { catalog } from "./gear-data";
-import type { GameWallet } from "@/types/fitgear";
+import type { ChatRec, GameWallet, PlayerPrefs } from "@/types/fitgear";
 
 const WALLET_KEY = "fitgear:game-wallet";
 const TUTORIAL_KEY = "fitgear:game-tutorial-seen";
 const NAME_KEY = "fitgear:profile-name";
+const PLAYER_KEY = "fitgear:player";
+const SAVED_GEAR_KEY = "fitgear:saved-gear";
 const STARTER_STICK_ID = catalog.stick.candidates[0].id;
 
 export const DEFAULT_WALLET: GameWallet = {
@@ -87,4 +89,40 @@ export function saveProfileName(name: string | null): void {
     // storage unavailable (quota, private browsing) — the in-memory copy still applies
   }
   profileListeners.forEach((listener) => listener());
+}
+
+function readJson<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJson(key: string, value: unknown): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage unavailable (quota, private browsing) — silently skip persistence
+  }
+}
+
+export function loadPlayer(): PlayerPrefs | null {
+  const p = readJson<PlayerPrefs>(PLAYER_KEY);
+  return p && typeof p.tier === "string" && typeof p.budget === "number" ? p : null;
+}
+
+export function savePlayer(prefs: PlayerPrefs | null): void {
+  writeJson(PLAYER_KEY, prefs);
+}
+
+export function loadSavedGear(): ChatRec[] {
+  const list = readJson<ChatRec[]>(SAVED_GEAR_KEY);
+  return Array.isArray(list) ? list : [];
+}
+
+export function saveSavedGear(list: ChatRec[] | null): void {
+  writeJson(SAVED_GEAR_KEY, list);
 }

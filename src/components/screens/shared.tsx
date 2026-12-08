@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { Division, Position, Tier } from "@/types/fitgear";
 
 export function BackButton({ onClick }: { onClick: () => void }) {
   return (
@@ -150,5 +151,64 @@ export function Chip({
     >
       {label}
     </button>
+  );
+}
+
+export const TIERS: Tier[] = ["Beginner", "House League", "Travel", "AA", "AAA"];
+export const POSITIONS: Position[] = ["Forward", "Defense", "Goalie"];
+export const DIVISIONS: Division[] = ["U10", "U12", "U14", "U16", "U18"];
+
+// Labels and meanings follow USA Hockey: AAA is Tier I, AA is Tier II, "Travel" covers A and B teams.
+export const TIER_INFO: Record<Tier, { label: string; desc: string }> = {
+  Beginner: { label: "Learn to Play", desc: "New to hockey or still learning to skate." },
+  "House League": { label: "House / Rec", desc: "Local league, no tryouts, games at your home rink." },
+  Travel: { label: "A / B Travel", desc: "Tryout team that travels to play other towns." },
+  AA: { label: "AA (Tier II)", desc: "Competitive tryout team, plays for state titles." },
+  AAA: { label: "AAA (Tier I)", desc: "Top level, plays for USA Hockey national titles." },
+};
+
+export function divisionLabel(d: Division): string {
+  return d.slice(1) + "U";
+}
+
+export function PlayerFields({
+  tier,
+  position,
+  division,
+  onSelectTier,
+  onSelectPosition,
+  onSelectDivision,
+}: {
+  tier: Tier;
+  position: Position;
+  division: Division;
+  onSelectTier: (t: Tier) => void;
+  onSelectPosition: (p: Position) => void;
+  onSelectDivision: (d: Division) => void;
+}) {
+  return (
+    <>
+      <SectionLabel>Age group</SectionLabel>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 9, marginBottom: 24 }}>
+        {DIVISIONS.map((d) => (
+          <Chip key={d} label={divisionLabel(d)} selected={d === division} onClick={() => onSelectDivision(d)} />
+        ))}
+      </div>
+
+      <SectionLabel>Level</SectionLabel>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 9, marginBottom: 10 }}>
+        {TIERS.map((t) => (
+          <Chip key={t} label={TIER_INFO[t].label} selected={t === tier} onClick={() => onSelectTier(t)} />
+        ))}
+      </div>
+      <p style={{ fontSize: 13.5, color: "#5B6B7E", margin: "0 0 24px", lineHeight: 1.4 }}>{TIER_INFO[tier].desc}</p>
+
+      <SectionLabel>Position</SectionLabel>
+      <div style={{ display: "flex", gap: 9 }}>
+        {POSITIONS.map((p) => (
+          <Chip key={p} label={p} selected={p === position} onClick={() => onSelectPosition(p)} flex />
+        ))}
+      </div>
+    </>
   );
 }

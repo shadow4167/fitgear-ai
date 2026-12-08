@@ -20,7 +20,7 @@ Mobile-first web app that recommends youth hockey equipment based on age, skill 
 
 - `src/app/` — App Router entry (`layout.tsx`, `page.tsx`, `globals.css`)
 - `src/components/FitGearApp.tsx` — root client component driving screen state
-- `src/components/screens/` — one file per step in the flow (`HomeScreen`, `LevelScreen`, `TypeScreen`, `BudgetScreen`, `SearchScreen`, `ResultsScreen`, `DetailScreen`, `ChatScreen`, `GameScreen`, `ShopScreen`), plus `shared.tsx` for common UI bits
+- `src/components/screens/` — one file per step in the flow (`HomeScreen`, `LevelScreen`, `TypeScreen`, `BudgetScreen`, `SearchScreen`, `ResultsScreen`, `DetailScreen`, `ChatScreen`, `GameScreen`, `ShopScreen`, `WelcomeScreen`, `ProfileScreen`), plus `shared.tsx` for common UI bits
 - `src/components/BottomNav.tsx` — persistent bottom navigation
 - `src/components/GearIcon.tsx` — original SVG gear icons (`GearIcon`, `GearTile`) used instead of product photos
 - `src/lib/gear-data.ts` — static equipment/gear dataset

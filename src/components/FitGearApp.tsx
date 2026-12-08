@@ -6,9 +6,13 @@ import { catalog, equipment, searchSources } from "@/lib/gear-data";
 import { deterministicChatReply, deterministicRecommendation, priceRange, toTopPick } from "@/lib/recommend";
 import {
   DEFAULT_WALLET,
+  loadPlayer,
   loadProfileName,
+  loadSavedGear,
   loadWallet,
+  savePlayer,
   saveProfileName,
+  saveSavedGear,
   saveWallet,
   subscribeProfileName,
 } from "@/lib/game-storage";
@@ -20,6 +24,7 @@ import type {
   Division,
   EquipId,
   GameWallet,
+  PlayerPrefs,
   Position,
   ResultEntry,
   Screen,
@@ -37,6 +42,7 @@ import DetailScreen from "./screens/DetailScreen";
 import ChatScreen from "./screens/ChatScreen";
 import GameScreen from "./screens/GameScreen";
 import ShopScreen from "./screens/ShopScreen";
+import ProfileScreen from "./screens/ProfileScreen";
 
 const BMIN = 50;
 const BMAX = 1500;
@@ -84,6 +90,53 @@ export default function FitGearApp() {
   const storedName = useSyncExternalStore<string | null | undefined>(subscribeProfileName, loadProfileName, () => undefined);
   const showWelcome = storedName === null;
   const name = storedName ?? "";
+
+  // Read after hydration (storedName leaves undefined) so the server render and first client render match.
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [savedGear, setSavedGear] = useState<ChatRec[]>([]);
+  if (!profileLoaded && storedName !== undefined) {
+    setProfileLoaded(true);
+    const prefs = loadPlayer();
+    if (prefs) applyPrefs(prefs);
+    setSavedGear(loadSavedGear());
+  }
+
+  useEffect(() => {
+    if (profileLoaded && storedName) savePlayer({ tier, position, division, budget });
+  }, [profileLoaded, storedName, tier, position, division, budget]);
+
+  function applyPrefs(prefs: PlayerPrefs) {
+    setTier(prefs.tier);
+    setPosition(prefs.position);
+    setDivision(prefs.division);
+    setBudget(prefs.budget);
+  }
+
+  function updateSavedGear(list: ChatRec[]) {
+    setSavedGear(list);
+    saveSavedGear(list);
+  }
+
+  function isSameGear(a: ChatRec, b: ChatRec) {
+    return a.brand === b.brand && a.model === b.model && a.size === b.size;
+  }
+
+  function detailProps(res: ResultEntry) {
+    const top = res.top;
+    const rec: ChatRec = {
+      id: equipment.find((e) => e.name === res.category)?.id ?? equip,
+      category: res.category,
+      brand: top.brand,
+      model: top.model,
+      size: top.size,
+      price: top.price,
+    };
+    const saved = savedGear.some((g) => isSameGear(g, rec));
+    return {
+      saved,
+      onToggleSave: () => updateSavedGear(saved ? savedGear.filter((g) => !isSameGear(g, rec)) : [rec, ...savedGear]),
+    };
+  }
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -183,7 +236,7 @@ export default function FitGearApp() {
     if (data.budget) setBudget(Math.min(BMAX, Math.max(BMIN, Math.round(data.budget))));
   }
 
-  function onSelectChatRec(rec: ChatRec) {
+  function onSelectChatRec(rec: ChatRec, back: Screen = "chat") {
     const candidate = catalog[rec.id].candidates.find(
       (c) => c.brand === rec.brand && c.model === rec.model,
     );
@@ -200,7 +253,7 @@ export default function FitGearApp() {
       ),
       alts: [],
     });
-    setDetailBack("chat");
+    setDetailBack(back);
     go("detail");
   }
 
@@ -228,18 +281,35 @@ export default function FitGearApp() {
     <div className={styles.page}>
       <div className={styles.frame}>
         <div ref={scrollRef} className={`${styles.scroll} fgScroll`}>
-          {showWelcome && <WelcomeScreen onSave={saveProfileName} />}
-          {!showWelcome && screen === "profile" && (
+          {showWelcome && (
             <WelcomeScreen
-              initialName={name}
-              onSave={(newName) => {
+              onSave={(newName, prefs) => {
+                applyPrefs(prefs);
                 saveProfileName(newName);
-                go("home");
               }}
+            />
+          )}
+          {!showWelcome && screen === "profile" && (
+            <ProfileScreen
+              name={name}
+              tier={tier}
+              position={position}
+              division={division}
+              savedGear={savedGear}
+              coins={wallet.currency}
+              sticksOwned={wallet.ownedStickIds.length}
+              onSelectTier={setTier}
+              onSelectPosition={setPosition}
+              onSelectDivision={setDivision}
+              onRename={saveProfileName}
+              onOpenGear={(rec) => onSelectChatRec(rec, "profile")}
+              onRemoveGear={(rec) => updateSavedGear(savedGear.filter((g) => !isSameGear(g, rec)))}
               onBack={() => go("home")}
               onDelete={() => {
-                if (!window.confirm("Delete your profile and Shootout coins from this device?")) return;
+                if (!window.confirm("Delete your profile, saved gear and Shootout coins from this device?")) return;
                 saveProfileName(null);
+                savePlayer(null);
+                updateSavedGear([]);
                 setWallet(DEFAULT_WALLET);
                 go("home");
               }}
@@ -323,13 +393,14 @@ export default function FitGearApp() {
               onAskGuide={() => go("chat")}
             />
           )}
-          {screen === "detail" && detailBack === "chat" && chatResult && (
+          {screen === "detail" && detailBack !== "results" && chatResult && (
             <DetailScreen
               name={name}
               res={chatResult}
               recapLevel={`${tier} ${position}`}
-              onBack={() => go("chat")}
+              onBack={() => go(detailBack)}
               onAskGuide={() => go("chat")}
+              {...detailProps(chatResult)}
             />
           )}
           {screen === "detail" && detailBack === "results" && search && (
@@ -339,6 +410,7 @@ export default function FitGearApp() {
               recapLevel={`${search.tier} ${search.position}`}
               onBack={() => go(detailBack)}
               onAskGuide={() => go("chat")}
+              {...detailProps(search.res)}
             />
           )}
           {screen === "chat" && (

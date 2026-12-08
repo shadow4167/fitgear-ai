@@ -129,6 +129,13 @@ export interface GamePlayer {
   teamId: string;
 }
 
+export interface PlayerPrefs {
+  tier: Tier;
+  position: Position;
+  division: Division;
+  budget: number;
+}
+
 export interface GameWallet {
   currency: number;
   ownedStickIds: string[];
