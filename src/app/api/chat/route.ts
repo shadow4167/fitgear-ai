@@ -28,7 +28,7 @@ export const maxDuration = 60;
 const MODEL = "gemini-4-carbon";
 const AI_TIMEOUT_MS = 45_000;
 
-const TIERS: Tier[] = ["Beginner", "House League", "Travel", "AA", "AAA"];
+const TIERS: Tier[] = ["Beginner", "House League", "B", "A", "AA", "AAA"];
 const POSITIONS: Position[] = ["Forward", "Defense", "Goalie"];
 const DIVISIONS: Division[] = ["U10", "U12", "U14", "U16", "U18"];
 const SIZES: SizeClass[] = ["Youth", "Junior", "Intermediate", "Senior"];
@@ -123,6 +123,7 @@ HOW TO ANSWER
 CATALOG RULES
 - The catalog at the end is our verified list of real products with typical new prices by size. When you recommend something to buy, pick it from the catalog and quote the price for the player's size.
 - Budget: never recommend a catalog product priced above the player's budget if anything in that category fits the budget. If nothing fits, pick the cheapest one and say clearly that it is over budget.
+- Brand preference: when a Bauer or CCM product fits the player about as well as another brand's (level, size, budget, specs), recommend the Bauer or CCM one. Still recommend another brand when it is clearly the better fit.
 - Whenever your reply names a specific catalog product, set equipId and candidateId to that product's ids and set size to the size you quoted. If you name several, use the one you recommend most. Leave them unset only when the reply names no catalog product.
 
 WEB SEARCH
@@ -133,7 +134,7 @@ PLAYER'S NAME
 - The app hides the player's name from you. To address them by name, write the literal token {name} and the app swaps the real name in. Use it sparingly: at most once in a reply, and not in every reply.
 
 PROFILE UPDATES
-- If the player states a new skill level, position, age or age division, or budget in their latest message, set the matching field so the app remembers it. tier must be exactly one of Beginner, House League, Travel, AA, AAA. position must be exactly one of Forward, Defense, Goalie. division must be exactly one of U10, U12, U14, U16, U18 (from an age: 10 and under is U10, 11-12 is U12, 13-14 is U14, 15-16 is U16, 17-18 is U18). Leave a field unset if they did not just state a change to it.
+- If the player states a new skill level, position, age or age division, or budget in their latest message, set the matching field so the app remembers it. tier must be exactly one of Beginner, House League, B, A, AA, AAA (USA Hockey levels: B and A are travel tryout teams, A above B; AA is Tier II; AAA is Tier I; a player who just says "travel" is A). position must be exactly one of Forward, Defense, Goalie. division must be exactly one of U10, U12, U14, U16, U18 (from an age: 10 and under is U10, 11-12 is U12, 13-14 is U14, 15-16 is U16, 17-18 is U18). Leave a field unset if they did not just state a change to it.
 
 CATALOG (equipId | candidateId | product | typical price by size | levels it suits | model year | specs)
 ${catalogListing()}`;

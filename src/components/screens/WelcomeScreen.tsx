@@ -4,13 +4,20 @@ import type { Division, PlayerPrefs, Position, Tier } from "@/types/fitgear";
 import { PlayerFields } from "./shared";
 
 interface Props {
-  onSave: (name: string, prefs: PlayerPrefs) => void;
+  onSave: (name: string, prefs: PlayerPrefs, passwordHash: string) => void;
 }
 
 export const LOGO_BLUE = "#3558D6";
 export const LOGO_NAVY = "#1B2A4A";
 export const MAX_NAME = 20;
 const DEFAULT_BUDGET = 250;
+export const MIN_PASSWORD = 4;
+
+// Only a hash is kept on the device, never the password itself.
+export async function hashPassword(password: string): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fitgear:" + password));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 export function cleanName(draft: string): string {
   return draft.trim().replace(/\s+/g, " ");
@@ -21,11 +28,13 @@ export default function WelcomeScreen({ onSave }: Props) {
   const [tier, setTier] = useState<Tier>("House League");
   const [position, setPosition] = useState<Position>("Forward");
   const [division, setDivision] = useState<Division>("U12");
+  const [password, setPassword] = useState("");
   const name = cleanName(draft);
+  const ready = name !== "" && password.length >= MIN_PASSWORD;
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    if (name) onSave(name, { tier, position, division, budget: DEFAULT_BUDGET });
+    if (ready) onSave(name, { tier, position, division, budget: DEFAULT_BUDGET }, await hashPassword(password));
   }
 
   return (
@@ -72,8 +81,10 @@ export default function WelcomeScreen({ onSave }: Props) {
         </p>
 
         <NameInput value={draft} onChange={setDraft} />
+        <div style={{ height: 10 }} />
+        <PasswordInput value={password} onChange={setPassword} isNew />
         <p style={{ fontSize: 12.5, color: "#92A0B0", margin: "10px 0 28px", textAlign: "center", lineHeight: 1.4 }}>
-          No email or password. Everything stays on this device.
+          At least {MIN_PASSWORD} characters. Your iPhone can save it for you. Everything stays on this device.
         </p>
 
         <PlayerFields
@@ -88,7 +99,7 @@ export default function WelcomeScreen({ onSave }: Props) {
 
       <button
         type="submit"
-        disabled={!name}
+        disabled={!ready}
         style={{
           width: "100%",
           maxWidth: 380,
@@ -98,14 +109,14 @@ export default function WelcomeScreen({ onSave }: Props) {
           borderRadius: 16,
           background: LOGO_BLUE,
           color: "#fff",
-          opacity: name ? 1 : 0.45,
+          opacity: ready ? 1 : 0.45,
           fontFamily: "var(--font-archivo)",
           fontWeight: 700,
           fontSize: 17,
-          cursor: name ? "pointer" : "default",
+          cursor: ready ? "pointer" : "default",
         }}
       >
-        {name ? `Let's go, ${name}` : "Continue"}
+        Create my profile
       </button>
     </form>
   );
@@ -119,23 +130,40 @@ export function NameInput({ value, onChange }: { value: string; onChange: (v: st
       maxLength={MAX_NAME}
       placeholder="First name or nickname"
       aria-label="First name or nickname"
-      autoComplete="given-name"
+      autoComplete="username"
       autoCapitalize="words"
       enterKeyHint="done"
-      style={{
-        width: "100%",
-        boxSizing: "border-box",
-        padding: "15px 18px",
-        borderRadius: 16,
-        border: "1.5px solid #D6E1ED",
-        outline: "none",
-        background: "#F6F9FC",
-        fontFamily: "var(--font-hanken)",
-        fontWeight: 600,
-        fontSize: 17,
-        color: LOGO_NAVY,
-        textAlign: "center",
-      }}
+      style={FIELD}
+    />
+  );
+}
+
+const FIELD = {
+  width: "100%",
+  boxSizing: "border-box" as const,
+  padding: "15px 18px",
+  borderRadius: 16,
+  border: "1.5px solid #D6E1ED",
+  outline: "none",
+  background: "#F6F9FC",
+  fontFamily: "var(--font-hanken)",
+  fontWeight: 600,
+  fontSize: 17,
+  color: LOGO_NAVY,
+  textAlign: "center" as const,
+};
+
+export function PasswordInput({ value, onChange, isNew }: { value: string; onChange: (v: string) => void; isNew?: boolean }) {
+  return (
+    <input
+      type="password"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={isNew ? "Create a password" : "Password"}
+      aria-label={isNew ? "Create a password" : "Password"}
+      autoComplete={isNew ? "new-password" : "current-password"}
+      enterKeyHint="done"
+      style={FIELD}
     />
   );
 }

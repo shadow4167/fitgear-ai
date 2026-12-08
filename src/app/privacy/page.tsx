@@ -29,7 +29,7 @@ export default function PrivacyPage() {
 
       <h2>What stays on your device</h2>
       <p>
-        Your profile name, Shootout game coins, the sticks you unlock, and whether you&apos;ve seen the
+        Your profile name, your password (stored only in scrambled form), your age group, level and position, the gear you save, Shootout game coins, the sticks you unlock, and whether you&apos;ve seen the
         game tutorial are saved only on your device. We never receive them. To change your name or
         delete your profile, tap your initials at the top of the home screen.
       </p>

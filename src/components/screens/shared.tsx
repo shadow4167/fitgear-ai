@@ -134,6 +134,7 @@ export function Chip({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       style={{
         flex: flex ? 1 : undefined,
@@ -154,15 +155,16 @@ export function Chip({
   );
 }
 
-export const TIERS: Tier[] = ["Beginner", "House League", "Travel", "AA", "AAA"];
+export const TIERS: Tier[] = ["Beginner", "House League", "B", "A", "AA", "AAA"];
 export const POSITIONS: Position[] = ["Forward", "Defense", "Goalie"];
 export const DIVISIONS: Division[] = ["U10", "U12", "U14", "U16", "U18"];
 
-// Labels and meanings follow USA Hockey: AAA is Tier I, AA is Tier II, "Travel" covers A and B teams.
+// Labels and meanings follow USA Hockey: AAA is Tier I, AA is Tier II, A and B are the travel levels below them.
 export const TIER_INFO: Record<Tier, { label: string; desc: string }> = {
   Beginner: { label: "Learn to Play", desc: "New to hockey or still learning to skate." },
   "House League": { label: "House / Rec", desc: "Local league, no tryouts, games at your home rink." },
-  Travel: { label: "A / B Travel", desc: "Tryout team that travels to play other towns." },
+  B: { label: "B", desc: "Travel team with tryouts, one step above house league." },
+  A: { label: "A", desc: "Stronger travel team, more games and tougher opponents than B." },
   AA: { label: "AA (Tier II)", desc: "Competitive tryout team, plays for state titles." },
   AAA: { label: "AAA (Tier I)", desc: "Top level, plays for USA Hockey national titles." },
 };

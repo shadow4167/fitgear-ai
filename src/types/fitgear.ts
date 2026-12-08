@@ -1,4 +1,4 @@
-export type Tier = "Beginner" | "House League" | "Travel" | "AA" | "AAA";
+export type Tier = "Beginner" | "House League" | "B" | "A" | "AA" | "AAA";
 export type Position = "Forward" | "Defense" | "Goalie";
 export type Division = "U10" | "U12" | "U14" | "U16" | "U18";
 export type SizeClass = "Youth" | "Junior" | "Intermediate" | "Senior";

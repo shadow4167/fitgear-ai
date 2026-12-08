@@ -140,7 +140,9 @@ export function deterministicRecommendation(
 
 const TIER_WORDS: [RegExp, Tier][] = [
   [/\bhouse\s*league\b/i, "House League"],
-  [/\btravel\b/i, "Travel"],
+  [/\btravel\b/i, "A"],
+  [/\bsingle[\s-]*a\b/i, "A"],
+  [/\bb[\s-]*(?:team|level|hockey)\b/i, "B"],
   [/\baaa\b/i, "AAA"],
   [/\baa\b/i, "AA"],
   [/\bbeginner\b/i, "Beginner"],

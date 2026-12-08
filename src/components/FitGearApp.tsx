@@ -6,10 +6,12 @@ import { catalog, equipment, searchSources } from "@/lib/gear-data";
 import { deterministicChatReply, deterministicRecommendation, priceRange, toTopPick } from "@/lib/recommend";
 import {
   DEFAULT_WALLET,
+  loadPasswordHash,
   loadPlayer,
   loadProfileName,
   loadSavedGear,
   loadWallet,
+  savePasswordHash,
   savePlayer,
   saveProfileName,
   saveSavedGear,
@@ -43,6 +45,7 @@ import ChatScreen from "./screens/ChatScreen";
 import GameScreen from "./screens/GameScreen";
 import ShopScreen from "./screens/ShopScreen";
 import ProfileScreen from "./screens/ProfileScreen";
+import GreetingScreen from "./screens/GreetingScreen";
 
 const BMIN = 50;
 const BMAX = 1500;
@@ -94,8 +97,14 @@ export default function FitGearApp() {
   // Read after hydration (storedName leaves undefined) so the server render and first client render match.
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [savedGear, setSavedGear] = useState<ChatRec[]>([]);
+  const [passwordHash, setPasswordHash] = useState<string | null>(null);
+  const [greeted, setGreeted] = useState(false);
+  const [justSignedUp, setJustSignedUp] = useState(false);
+  // Nothing but the sign-up or welcome screen shows until the player has been greeted, even before storage is read.
+  const gated = !greeted;
   if (!profileLoaded && storedName !== undefined) {
     setProfileLoaded(true);
+    setPasswordHash(loadPasswordHash());
     const prefs = loadPlayer();
     if (prefs) applyPrefs(prefs);
     setSavedGear(loadSavedGear());
@@ -104,6 +113,17 @@ export default function FitGearApp() {
   useEffect(() => {
     if (profileLoaded && storedName) savePlayer({ tier, position, division, budget });
   }, [profileLoaded, storedName, tier, position, division, budget]);
+
+  function deleteProfile() {
+    saveProfileName(null);
+    savePlayer(null);
+    savePasswordHash(null);
+    setPasswordHash(null);
+    updateSavedGear([]);
+    setWallet(DEFAULT_WALLET);
+    setGreeted(false);
+    go("home");
+  }
 
   function applyPrefs(prefs: PlayerPrefs) {
     setTier(prefs.tier);
@@ -259,7 +279,7 @@ export default function FitGearApp() {
 
   const catalogEntry = catalog[equip];
   const budgetRange = priceRange(equip, division);
-  const showNav = !showWelcome && (screen === "home" || screen === "results");
+  const showNav = !gated && (screen === "home" || screen === "results");
 
   const quickPicks = (["helmet", "skates", "stick", "gloves"] as EquipId[]).map(
     (id) => {
@@ -283,13 +303,34 @@ export default function FitGearApp() {
         <div ref={scrollRef} className={`${styles.scroll} fgScroll`}>
           {showWelcome && (
             <WelcomeScreen
-              onSave={(newName, prefs) => {
+              onSave={(newName, prefs, hash) => {
                 applyPrefs(prefs);
+                savePasswordHash(hash);
+                setPasswordHash(hash);
+                setJustSignedUp(true);
                 saveProfileName(newName);
               }}
             />
           )}
-          {!showWelcome && screen === "profile" && (
+          {!showWelcome && storedName && !greeted && (
+            <GreetingScreen
+              name={name}
+              firstTime={justSignedUp}
+              passwordHash={passwordHash}
+              onContinue={(newHash) => {
+                if (newHash) {
+                  savePasswordHash(newHash);
+                  setPasswordHash(newHash);
+                }
+                setJustSignedUp(false);
+                setGreeted(true);
+              }}
+              onForgot={() => {
+                if (window.confirm("Your password only lives on this phone, so it can't be reset. Start over with a new profile? This deletes your saved gear and Shootout coins.")) deleteProfile();
+              }}
+            />
+          )}
+          {!gated && screen === "profile" && (
             <ProfileScreen
               name={name}
               tier={tier}
@@ -306,16 +347,11 @@ export default function FitGearApp() {
               onRemoveGear={(rec) => updateSavedGear(savedGear.filter((g) => !isSameGear(g, rec)))}
               onBack={() => go("home")}
               onDelete={() => {
-                if (!window.confirm("Delete your profile, saved gear and Shootout coins from this device?")) return;
-                saveProfileName(null);
-                savePlayer(null);
-                updateSavedGear([]);
-                setWallet(DEFAULT_WALLET);
-                go("home");
+                if (window.confirm("Delete your profile, saved gear and Shootout coins from this device?")) deleteProfile();
               }}
             />
           )}
-          {!showWelcome && screen === "home" && (
+          {!gated && screen === "home" && (
             <HomeScreen
               name={name}
               onProfile={() => go("profile")}

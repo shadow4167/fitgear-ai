@@ -111,6 +111,8 @@ function writeJson(key: string, value: unknown): void {
 
 export function loadPlayer(): PlayerPrefs | null {
   const p = readJson<PlayerPrefs>(PLAYER_KEY);
+  // Profiles saved before A and B were split still say "Travel".
+  if (p && (p.tier as string) === "Travel") p.tier = "A";
   return p && typeof p.tier === "string" && typeof p.budget === "number" ? p : null;
 }
 
@@ -125,4 +127,14 @@ export function loadSavedGear(): ChatRec[] {
 
 export function saveSavedGear(list: ChatRec[] | null): void {
   writeJson(SAVED_GEAR_KEY, list);
+}
+
+const PASSWORD_KEY = "fitgear:password-hash";
+
+export function loadPasswordHash(): string | null {
+  return readJson<string>(PASSWORD_KEY);
+}
+
+export function savePasswordHash(hash: string | null): void {
+  writeJson(PASSWORD_KEY, hash);
 }

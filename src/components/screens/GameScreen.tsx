@@ -35,21 +35,24 @@ const PIXEL_SCALE = 3;
 const TIER_RANK: Record<Tier, number> = {
   Beginner: 0,
   "House League": 1,
-  Travel: 2,
-  AA: 3,
-  AAA: 4,
+  B: 2,
+  A: 3,
+  AA: 4,
+  AAA: 5,
 };
 const TIER_SPEED: Record<Tier, number> = {
   Beginner: 1,
   "House League": 1.15,
-  Travel: 1.3,
+  B: 1.25,
+  A: 1.35,
   AA: 1.45,
   AAA: 1.6,
 };
 const SPEED_LABEL: Record<Tier, string> = {
   Beginner: "Slow",
   "House League": "Medium",
-  Travel: "Quick",
+  B: "Quick",
+  A: "Quicker",
   AA: "Fast",
   AAA: "Very Fast",
 };
