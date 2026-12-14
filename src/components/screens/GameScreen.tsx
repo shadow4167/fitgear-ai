@@ -20,7 +20,7 @@ import {
   drawGoalCelebration,
   drawGoalie,
   drawHelmetDrop,
-  drawNet,
+  drawNet, drawSnowyRink,
   drawPassArrow,
   drawSaveCelebration,
   drawShooter,
@@ -304,8 +304,7 @@ export default function GameScreen({
     if (!ctx) return;
     ctx.setTransform(PIXEL_SCALE, 0, 0, PIXEL_SCALE, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#eef3f8";
-    ctx.fillRect(0, 0, W, H);
+    drawSnowyRink(ctx);
 
     drawNet(ctx);
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SantaHat } from "@/components/Holiday";
 import { GearTile } from "@/components/GearIcon";
 import type { ChatRec, Division, Position, Tier } from "@/types/fitgear";
 import { BackButton, PlayerFields, SectionLabel, TIER_INFO, divisionLabel } from "./shared";
@@ -54,6 +55,7 @@ export default function ProfileScreen(props: Props) {
       >
         <div
           style={{
+            position: "relative",
             width: 84,
             height: 84,
             borderRadius: "50%",
@@ -69,6 +71,7 @@ export default function ProfileScreen(props: Props) {
           }}
         >
           {initials}
+          <SantaHat size={54} style={{ top: -30, right: -16, transform: "rotate(22deg)" }} />
         </div>
         <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 24, letterSpacing: "-.4px" }}>{name}</div>
         <div style={{ fontSize: 14, opacity: 0.85, marginTop: 4 }}>

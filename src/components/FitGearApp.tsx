@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import styles from "./AppShell.module.css";
-import { catalog, equipment, searchSources } from "@/lib/gear-data";
-import { deterministicChatReply, deterministicRecommendation, priceRange, toTopPick } from "@/lib/recommend";
+import { catalog, equipment, giftGuide, searchSources } from "@/lib/gear-data";
+import { deterministicChatReply, deterministicRecommendation, priceRange, sizeFor, toTopPick } from "@/lib/recommend";
 import {
   DEFAULT_WALLET,
   loadPasswordHash,
@@ -35,6 +35,7 @@ import type {
   Tier,
 } from "@/types/fitgear";
 import BottomNav from "./BottomNav";
+import { Snowfall } from "./Holiday";
 import WelcomeScreen from "./screens/WelcomeScreen";
 import HomeScreen from "./screens/HomeScreen";
 import LevelScreen from "./screens/LevelScreen";
@@ -322,6 +323,21 @@ export default function FitGearApp() {
   const budgetRange = priceRange(equip, division);
   const showNav = !gated && (screen === "home" || screen === "results");
 
+  const gifts = giftGuide.flatMap((g) => {
+    const candidate = catalog[g.equip].candidates.find((c) => c.id === g.id);
+    const size = candidate && sizeFor(candidate, division);
+    if (!candidate || !size) return [];
+    const rec: ChatRec = {
+      id: g.equip,
+      category: catalog[g.equip].category,
+      brand: candidate.brand,
+      model: candidate.model,
+      size,
+      price: candidate.prices[size]!,
+    };
+    return [{ label: g.label, rec }];
+  });
+
   const quickPicks = (["helmet", "skates", "stick", "gloves"] as EquipId[]).map(
     (id) => {
       const e = equipment.find((x) => x.id === id)!;
@@ -341,6 +357,7 @@ export default function FitGearApp() {
   return (
     <div className={styles.page}>
       <div className={styles.frame}>
+        <Snowfall />
         <div ref={scrollRef} className={`${styles.scroll} fgScroll`}>
           {!greeted && (showWelcome || signedOut) && <WelcomeScreen onSave={signUp} onLogIn={logIn} />}
           {!greeted && storedName && !signedOut && (
@@ -386,6 +403,8 @@ export default function FitGearApp() {
               onAskGuide={() => go("chat")}
               onPlay={() => go("game")}
               quickPicks={quickPicks}
+              gifts={gifts}
+              onOpenGift={(rec) => onSelectChatRec(rec, "home")}
             />
           )}
           {screen === "level" && (

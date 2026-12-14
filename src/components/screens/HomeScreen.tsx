@@ -1,5 +1,6 @@
 import GearIcon, { GearTile } from "@/components/GearIcon";
-import type { EquipId } from "@/types/fitgear";
+import { HolidayLights, Mistletoe, SantaHat } from "@/components/Holiday";
+import type { ChatRec, EquipId } from "@/types/fitgear";
 
 interface QuickPick {
   id: EquipId;
@@ -15,6 +16,8 @@ interface Props {
   onAskGuide: () => void;
   onPlay: () => void;
   quickPicks: QuickPick[];
+  gifts: { label: string; rec: ChatRec }[];
+  onOpenGift: (rec: ChatRec) => void;
 }
 
 function initials(name: string): string {
@@ -26,7 +29,7 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, onPlay, quickPicks }: Props) {
+export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, onPlay, quickPicks, gifts, onOpenGift }: Props) {
   return (
     <div
       style={{
@@ -36,11 +39,15 @@ export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, on
         padding: "62px 20px 110px",
         boxSizing: "border-box",
         animation: "fgIn .34s ease",
+        position: "relative",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 30 }}>
+      <HolidayLights />
+      <Mistletoe size={40} style={{ top: 64, left: "50%", marginLeft: -6 }} />
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 30, marginTop: 14 }}>
         <div
           style={{
+            position: "relative",
             width: 34,
             height: 34,
             borderRadius: 10,
@@ -52,6 +59,7 @@ export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, on
           }}
         >
           <div style={{ width: 13, height: 13, background: "#fff", transform: "rotate(45deg)", borderRadius: 2 }} />
+          <SantaHat size={26} style={{ top: -17, left: -8, transform: "rotate(-22deg)" }} />
         </div>
         <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 20, letterSpacing: "-.3px" }}>
           FitGear<span style={{ color: "var(--fg-brand)" }}> AI</span>
@@ -60,6 +68,7 @@ export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, on
           onClick={onProfile}
           aria-label="Your profile"
           style={{
+            position: "relative",
             marginLeft: "auto",
             width: 38,
             height: 38,
@@ -78,11 +87,12 @@ export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, on
           }}
         >
           {initials(name)}
+          <SantaHat size={28} style={{ top: -19, right: -10, transform: "rotate(22deg)" }} />
         </button>
       </div>
 
       <div style={{ fontSize: 14, color: "#5B6B7E", fontWeight: 600, marginBottom: 6 }}>
-        Let&rsquo;s gear up{name && `, ${name}`}.
+        Happy holidays{name && `, ${name}`}! 🎄
       </div>
       <h1
         style={{
@@ -107,7 +117,7 @@ export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, on
           position: "relative",
           overflow: "hidden",
           textAlign: "left",
-          background: "linear-gradient(135deg, #0C2038 0%, #17407A 100%)",
+          background: "linear-gradient(135deg, #0B2A4A 0%, #1A4F8F 60%, #2A6DBF 100%)",
           color: "#fff",
           borderRadius: 22,
           padding: "26px 22px",
@@ -118,29 +128,24 @@ export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, on
           marginBottom: 12,
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            right: -46,
-            top: -58,
-            width: 190,
-            height: 190,
-            borderRadius: "50%",
-            border: "26px solid rgba(255,255,255,.05)",
-          }}
-        />
+        <svg aria-hidden width="100%" height="16" viewBox="0 0 300 16" preserveAspectRatio="none" style={{ position: "absolute", top: 0, left: 0 }}>
+          <path d="M0 0h300v6c-12 0-14 9-26 9s-12-7-24-7-14 8-27 8-12-9-25-9-13 6-25 6-15-8-28-8-12 9-25 9-13-7-25-7-14 8-27 8S16 6 0 6Z" fill="#fff" />
+        </svg>
+        <div aria-hidden style={{ position: "absolute", right: 70, bottom: 8, fontSize: 30, opacity: 0.16 }}>❄</div>
+        <div aria-hidden style={{ position: "absolute", right: 100, top: 18, fontSize: 18, opacity: 0.2 }}>❄</div>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 18, letterSpacing: "-.3px" }}>
             Find my gear
           </div>
-          <div style={{ fontSize: 13.5, opacity: 0.7, marginTop: 3 }}>Answer 3 quick questions →</div>
+          <div style={{ fontSize: 13.5, opacity: 0.75, marginTop: 3 }}>Answer 3 quick questions →</div>
         </div>
         <div
           style={{
             width: 42,
             height: 42,
             borderRadius: "50%",
-            background: "var(--fg-brand)",
+            background: "#D7263D",
+            boxShadow: "0 4px 12px rgba(215,38,61,.45)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -233,6 +238,52 @@ export default function HomeScreen({ name, onProfile, onFindGear, onAskGuide, on
           <div style={{ fontSize: 13, color: "#5B6B7E", marginTop: 2 }}>See your gear in action</div>
         </div>
       </button>
+
+      <div
+        style={{
+          fontFamily: "var(--font-archivo)",
+          fontWeight: 700,
+          fontSize: 13,
+          letterSpacing: ".4px",
+          textTransform: "uppercase",
+          color: "#92A0B0",
+          marginBottom: 12,
+        }}
+      >
+        🎁 Holiday gift guide
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 30 }}>
+        {gifts.map((g) => (
+          <button
+            key={g.label}
+            onClick={() => onOpenGift(g.rec)}
+            style={{
+              border: "none",
+              cursor: "pointer",
+              textAlign: "left",
+              background: "#fff",
+              borderRadius: 16,
+              padding: 12,
+              boxShadow: "0 4px 14px rgba(19,38,63,.05), inset 3px 0 0 #D7263D",
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <GearTile id={g.rec.id} size={46} />
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: "#1E9E5A", textTransform: "uppercase", letterSpacing: ".4px" }}>{g.label}</div>
+              <div style={{ fontWeight: 700, fontSize: 14.5, color: "#13263F" }}>
+                {g.rec.brand} {g.rec.model}
+              </div>
+              <div style={{ fontSize: 12, color: "#5B6B7E" }}>
+                {g.rec.category} · {g.rec.size}
+              </div>
+            </div>
+            <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 16, color: "var(--fg-brand-deep)" }}>${g.rec.price}</div>
+          </button>
+        ))}
+      </div>
 
       <div
         style={{

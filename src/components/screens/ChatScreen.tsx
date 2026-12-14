@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from "react";
+import { SantaHat } from "@/components/Holiday";
 import { GearTile } from "@/components/GearIcon";
 import { sizeLabel } from "@/lib/recommend";
 import type { ChatMessage, ChatRec } from "@/types/fitgear";
@@ -45,6 +46,7 @@ export default function ChatScreen({ name, messages, typing, draft, onDraftChang
         <BackButton onClick={onBack} />
         <div
           style={{
+            position: "relative",
             width: 40,
             height: 40,
             borderRadius: 12,
@@ -56,6 +58,7 @@ export default function ChatScreen({ name, messages, typing, draft, onDraftChang
           }}
         >
           <div style={{ width: 14, height: 14, background: "#fff", transform: "rotate(45deg)", borderRadius: 2 }} />
+          <SantaHat size={30} style={{ top: -19, left: -9, transform: "rotate(-22deg)" }} />
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: "var(--font-archivo)", fontWeight: 700, fontSize: 16 }}>FitGear Coach</div>

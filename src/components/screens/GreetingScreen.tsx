@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SantaHat } from "@/components/Holiday";
 import { LOGO_BLUE, LOGO_NAVY } from "./WelcomeScreen";
 
 interface Props {
@@ -8,6 +9,9 @@ interface Props {
 }
 
 const MESSAGES = [
+  ["Happy holidays, {name}! 🎄", "Snow's falling and the ice is fresh."],
+  ["Ho ho ho, {name}! 🎅", "Check out the holiday gift guide on the home screen."],
+  ["Merry Christmas, {name}! ❄️", "Got gear on your wish list? Let's find it."],
   ["Welcome back, {name}!", "Ready to find your next piece of gear?"],
   ["Hey {name}, good to see you!", "Your coach saved your spot."],
   ["{name} is back on the ice!", "Let's make sure you're geared up right."],
@@ -21,7 +25,7 @@ const MESSAGES = [
 export default function GreetingScreen({ name, firstTime, onContinue }: Props) {
   const [message] = useState(() => MESSAGES[Math.floor(Math.random() * MESSAGES.length)]);
   const [title, subtitle] = firstTime
-    ? [`Welcome, ${name}!`, "Your profile is all set. Let's find your gear."]
+    ? [`Welcome, ${name}! 🎄`, "Your profile is all set. Let's find your gear."]
     : message.map((m) => m.replace("{name}", name));
 
   return (
@@ -40,6 +44,7 @@ export default function GreetingScreen({ name, firstTime, onContinue }: Props) {
       <div style={{ flex: 1, width: "100%", maxWidth: 380, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
         <div
           style={{
+            position: "relative",
             width: 96,
             height: 96,
             borderRadius: "50%",
@@ -56,6 +61,7 @@ export default function GreetingScreen({ name, firstTime, onContinue }: Props) {
           }}
         >
           {name.slice(0, 1).toUpperCase()}
+          <SantaHat size={62} style={{ top: -36, right: -18, transform: "rotate(22deg)" }} />
         </div>
         <h1 style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 30, letterSpacing: "-.6px", color: LOGO_NAVY, margin: "0 0 10px", lineHeight: 1.15 }}>
           {title}

@@ -2334,3 +2334,11 @@ export const catalog: Record<EquipId, GearCatalogEntry> = {
 };
 
 export const searchSources = ["Hockey Monkey", "Ice Warehouse", "Bauer.com", "CCM.com"];
+
+// Holiday gift guide picks, one per price band; the size and price follow the player's age group.
+export const giftGuide: { label: string; equip: EquipId; id: string }[] = [
+  { label: "Stocking stuffer", equip: "elbow", id: "elbow-ccm-next" },
+  { label: "Under the tree", equip: "gloves", id: "gloves-bauer-supremef40" },
+  { label: "Big gift", equip: "stick", id: "stick-bauer-pulse2" },
+  { label: "Dream gift", equip: "skates", id: "skates-bauer-supremefuse" },
+];

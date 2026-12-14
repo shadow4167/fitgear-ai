@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Division, PlayerPrefs, Position, Tier } from "@/types/fitgear";
+import { SantaHat } from "@/components/Holiday";
 import { PlayerFields } from "./shared";
 
 interface Props {
@@ -147,6 +148,7 @@ function Logo() {
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginBottom: 28 }}>
       <div
         style={{
+          position: "relative",
           width: 52,
           height: 52,
           borderRadius: 14,
@@ -159,6 +161,7 @@ function Logo() {
         }}
       >
         <div style={{ width: 20, height: 20, borderRadius: 4, background: "#fff", transform: "rotate(45deg)" }} />
+        <SantaHat size={38} style={{ top: -24, left: -12, transform: "rotate(-22deg)" }} />
       </div>
       <span style={{ fontFamily: "var(--font-archivo)", fontWeight: 800, fontSize: 32, letterSpacing: "-1px", color: LOGO_NAVY, whiteSpace: "nowrap" }}>
         FitGear <span style={{ color: LOGO_BLUE }}>AI</span>

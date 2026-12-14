@@ -17,6 +17,49 @@ function lighten(hex: string, amt: number): string {
   return `rgb(${r},${g},${b})`;
 }
 
+export function drawSnowyRink(ctx: CanvasRenderingContext2D) {
+  const ice = ctx.createLinearGradient(0, 0, 0, H);
+  ice.addColorStop(0, "#f4f8fd");
+  ice.addColorStop(1, "#e3edf8");
+  ctx.fillStyle = ice;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.ellipse(10, H + 6, 70, 34, 0, 0, Math.PI * 2);
+  ctx.ellipse(W - 6, H + 10, 80, 38, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Fixed pseudo-random spots so the snow doesn't jump around between redraws.
+  ctx.fillStyle = "rgba(255,255,255,.95)";
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 83) % W;
+    const y = (i * 151) % H;
+    ctx.beginPath();
+    ctx.arc(x, y, 0.8 + (i % 3) * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function drawSantaHat(ctx: CanvasRenderingContext2D, cx: number, headTopY: number, headR: number) {
+  const brimY = headTopY + headR * 0.35;
+  ctx.fillStyle = "#d7263d";
+  ctx.beginPath();
+  ctx.moveTo(cx - headR, brimY);
+  ctx.quadraticCurveTo(cx - headR * 0.3, headTopY - headR * 1.6, cx + headR * 1.5, headTopY - headR * 0.6);
+  ctx.quadraticCurveTo(cx + headR * 0.6, headTopY - headR * 0.6, cx + headR, brimY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(cx - headR * 1.1, brimY - headR * 0.25, headR * 2.2, headR * 0.6, headR * 0.3);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx + headR * 1.5, headTopY - headR * 0.6, headR * 0.32, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 export function drawNet(ctx: CanvasRenderingContext2D) {
   ctx.save();
   ctx.beginPath();
@@ -38,10 +81,19 @@ export function drawNet(ctx: CanvasRenderingContext2D) {
   }
   ctx.restore();
 
-  ctx.strokeStyle = "#c8102e";
-  ctx.lineWidth = 6;
+  // Candy-cane goal frame: white posts with red stripes.
   ctx.lineJoin = "round";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 7;
   ctx.strokeRect(NET_X, NET_Y, NET_W, NET_H);
+  ctx.strokeStyle = "#c8102e";
+  ctx.lineWidth = 7;
+  ctx.setLineDash([7, 7]);
+  ctx.strokeRect(NET_X, NET_Y, NET_W, NET_H);
+  ctx.setLineDash([]);
+  ctx.strokeStyle = "rgba(19,38,63,.15)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(NET_X - 3.5, NET_Y - 3.5, NET_W + 7, NET_H + 7);
 
   ctx.strokeStyle = "#c8102e";
   ctx.lineWidth = 3;
@@ -241,6 +293,7 @@ export function drawGoalie(
   drawGoalieTorso(ctx, cx, torsoTop, torsoBottom, jerseyColor, trimColor);
   drawJerseyText(ctx, cx, torsoTop, torsoBottom, crest, number);
   drawGoalieMask(ctx, cx, headCY, headR);
+  drawSantaHat(ctx, cx, headCY - headR, headR);
 }
 
 export function drawShooter(
@@ -331,6 +384,7 @@ export function drawShooter(
     ctx.moveTo(x - headR + 2, headCY - 1);
     ctx.lineTo(x + headR - 2, headCY - 1);
     ctx.stroke();
+    drawSantaHat(ctx, x, headCY - headR, headR);
   }
 }
 
@@ -374,6 +428,7 @@ export function drawSkater(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.beginPath();
   ctx.arc(x, y - bodyH / 2 - headR + 2, headR, 0, Math.PI * 2);
   ctx.fill();
+  drawSantaHat(ctx, x, y - bodyH / 2 - headR * 2 + 2, headR);
 }
 
 export function drawPassArrow(ctx: CanvasRenderingContext2D, fromX: number, fromY: number, toX: number, toY: number) {

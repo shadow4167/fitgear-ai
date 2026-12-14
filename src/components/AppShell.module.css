@@ -3,7 +3,7 @@
   display: flex;
   justify-content: center;
   align-items: stretch;
-  background: #d7e2ee;
+  background: linear-gradient(180deg, #c9dcf0, #e6eef7);
 }
 
 .frame {
@@ -12,8 +12,9 @@
   max-width: 480px;
   height: 100dvh;
   background:
-    radial-gradient(130% 55% at 50% -8%, #dcebfb 0%, rgba(220, 235, 251, 0) 70%),
-    var(--fg-bg);
+    radial-gradient(130% 55% at 50% -8%, #d3e6fb 0%, rgba(211, 230, 251, 0) 70%),
+    radial-gradient(90% 30% at 50% 108%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #eaf2fb, #f4f8fc);
   overflow: hidden;
   font-family: var(--font-hanken), system-ui, sans-serif;
   color: var(--fg-ink);

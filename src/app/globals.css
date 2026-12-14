@@ -135,3 +135,50 @@ input[type="range"].fgRange::-moz-range-thumb {
   box-shadow: 0 3px 10px rgba(19, 38, 63, 0.3);
   cursor: pointer;
 }
+
+.fgFlake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(150, 190, 235, 0.9);
+  animation-name: fgSnowFall, fgSnowSway;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: normal, alternate;
+}
+
+@keyframes fgSnowFall {
+  to {
+    top: 105%;
+  }
+}
+
+@keyframes fgSnowSway {
+  from {
+    transform: translateX(-12px);
+  }
+  to {
+    transform: translateX(12px);
+  }
+}
+
+.fgBulb {
+  animation: fgTwinkle 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes fgTwinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fgFlake,
+  .fgBulb {
+    animation: none;
+  }
+}
