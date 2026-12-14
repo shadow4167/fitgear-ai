@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { playJingle } from "@/lib/holiday-sound";
 import type { Dispatch, SetStateAction } from "react";
 import { catalog } from "@/lib/gear-data";
 import { listPrice } from "@/lib/recommend";
@@ -418,6 +419,7 @@ export default function GameScreen({
         if (!blocked) {
           const reward = currencyForGoal(streakRef.current);
           streakRef.current += 1;
+          playJingle();
           setScore((s) => s + 1);
           setWallet((w) => ({ ...w, currency: w.currency + reward }));
         } else {

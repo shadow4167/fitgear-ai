@@ -30,6 +30,8 @@ Mobile-first web app that recommends youth hockey equipment based on age, skill 
 - `src/lib/game-economy.ts` — pure functions for OVR speed multiplier, goal currency reward, and shop unlock cost
 - `src/lib/game-storage.ts` — Shootout wallet persistence (`localStorage`), the only file that touches browser storage
 - `src/lib/game-play.ts` — Shootout on-ice skater positioning and pass/interception legality
+- `src/lib/holiday-sound.ts` — synthesized jingle-bell sound effects (Web Audio, no audio files)
+- `src/components/Holiday.tsx` — holiday decorations (`SantaHat`, `Snowfall`, `HolidayLights`, `Mistletoe`)
 - `src/types/fitgear.ts` — shared domain types (`Screen`, `Equipment`, `ResultEntry`, `ChatMessage`, `GameTeam`, `GameWallet`, etc.) — extend here rather than redefining types locally in a screen
 
 ### Conventions

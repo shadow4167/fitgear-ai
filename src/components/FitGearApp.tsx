@@ -36,6 +36,7 @@ import type {
 } from "@/types/fitgear";
 import BottomNav from "./BottomNav";
 import { Snowfall } from "./Holiday";
+import { playJingle, playJingleBellsTune } from "@/lib/holiday-sound";
 import WelcomeScreen from "./screens/WelcomeScreen";
 import HomeScreen from "./screens/HomeScreen";
 import LevelScreen from "./screens/LevelScreen";
@@ -196,7 +197,10 @@ export default function FitGearApp() {
     const saved = savedGear.some((g) => isSameGear(g, rec));
     return {
       saved,
-      onToggleSave: () => updateSavedGear(saved ? savedGear.filter((g) => !isSameGear(g, rec)) : [rec, ...savedGear]),
+      onToggleSave: () => {
+        if (!saved) playJingle();
+        updateSavedGear(saved ? savedGear.filter((g) => !isSameGear(g, rec)) : [rec, ...savedGear]);
+      },
     };
   }
 
@@ -365,6 +369,7 @@ export default function FitGearApp() {
               name={name}
               firstTime={justSignedUp}
               onContinue={() => {
+                playJingleBellsTune();
                 setJustSignedUp(false);
                 setGreeted(true);
               }}

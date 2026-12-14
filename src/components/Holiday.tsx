@@ -17,14 +17,14 @@ export function SantaHat({ size, style }: { size: number; style?: CSSProperties 
   );
 }
 
-const FLAKES = 28;
+const FLAKES = 64;
 
 // Positions come from the index, not Math.random, so server and client render the same flakes.
 export function Snowfall() {
   return (
     <div aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", zIndex: 5 }}>
       {Array.from({ length: FLAKES }, (_, i) => {
-        const size = 3 + ((i * 7) % 5);
+        const size = 3 + ((i * 7) % 6);
         return (
           <span
             key={i}
@@ -34,8 +34,8 @@ export function Snowfall() {
               width: size,
               height: size,
               opacity: 0.45 + ((i * 13) % 5) / 10,
-              animationDuration: `${9 + ((i * 11) % 9)}s, ${3 + (i % 4)}s`,
-              animationDelay: `-${(i * 5) % 17}s, -${i % 3}s`,
+              animationDuration: `${7 + ((i * 11) % 9)}s, ${3 + (i % 4)}s`,
+              animationDelay: `-${(i * 7) % 16}s, -${i % 3}s`,
             }}
           />
         );
