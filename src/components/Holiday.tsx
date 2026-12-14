@@ -9,10 +9,10 @@ export function SantaHat({ size, style }: { size: number; style?: CSSProperties 
       aria-hidden
       style={{ position: "absolute", pointerEvents: "none", overflow: "visible", ...style }}
     >
-      <path d="M6 34C9 18 19 6 31 7c7 .6 11 6 12 13l-5 3c-1-5-3-8-7-8-6 0-11 8-14 19H6Z" fill="#D7263D" />
-      <path d="M17 34C20 23 25 15 31 15c4 0 6 3 7 8" fill="none" stroke="#A8192C" strokeWidth="2" strokeLinecap="round" opacity=".5" />
-      <rect x="3" y="31" width="27" height="9" rx="4.5" fill="#fff" stroke="#E3E9F0" strokeWidth="1" />
-      <circle cx="41" cy="23" r="5" fill="#fff" stroke="#E3E9F0" strokeWidth="1" />
+      <path d="M4 35C6 21 14 8 26 7c8-.6 14 5 16 15l-5 2c-1.5-5-4-7.5-7-7 1 6 1.5 12 2 18Z" fill="#D7263D" />
+      <path d="M26 9c5 0 9 3 11 9" fill="none" stroke="#F0525F" strokeWidth="1.6" strokeLinecap="round" opacity=".7" />
+      <rect x="1" y="31" width="34" height="9" rx="4.5" fill="#fff" stroke="#E3E9F0" strokeWidth="1" />
+      <circle cx="40" cy="24" r="5.2" fill="#fff" stroke="#E3E9F0" strokeWidth="1" />
     </svg>
   );
 }
