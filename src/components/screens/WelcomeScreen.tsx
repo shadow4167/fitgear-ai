@@ -66,7 +66,7 @@ function CreateForm({ onSave, onLogIn }: { onSave: Props["onSave"]; onLogIn: () 
         <div style={{ height: 10 }} />
         <PasswordInput value={password} onChange={setPassword} isNew />
         <p style={{ fontSize: 12.5, color: "#92A0B0", margin: "10px 0 28px", textAlign: "center", lineHeight: 1.4 }}>
-          At least {MIN_PASSWORD} characters. Your iPhone can save it for you. Everything stays on this device.
+          At least {MIN_PASSWORD} characters. Everything stays on this device.
         </p>
 
         <PlayerFields
